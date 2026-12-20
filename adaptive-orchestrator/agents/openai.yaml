@@ -1,0 +1,4 @@
+interface:
+  display_name: "Adaptive Orchestrator"
+  short_description: "Координация агентов, моделей и подписок в Orca"
+  default_prompt: "Используй $adaptive-orchestrator для выбора исполнителей и проверки общего результата в Orca."
