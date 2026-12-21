@@ -1,0 +1,210 @@
+import json
+import os
+import subprocess
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CLI = ["python3", "-B", str(HERE / "cli.py")]
+
+
+def run(db_path, req):
+    proc = subprocess.run(
+        CLI + [db_path],
+        input=json.dumps(req),
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    return json.loads(proc.stdout)
+
+
+class JobQueueTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db = os.path.join(self.tmp.name, "queue.db")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_put_create_and_idempotent(self):
+        first = run(self.db, {"op": "put", "key": "a", "payload": {"x": 1}})
+        self.assertEqual(first, {"id": 1, "created": True})
+
+        second = run(self.db, {"op": "put", "key": "a", "payload": {"x": 99}})
+        self.assertEqual(second, {"id": 1, "created": False})
+
+        other = run(self.db, {"op": "put", "key": "b", "payload": None})
+        self.assertEqual(other, {"id": 2, "created": True})
+
+    def test_unicode_payload_and_key(self):
+        key = "ключ"
+        payload = {"msg": "привет", "nest": {"emoji": "🙂"}}
+        created = run(self.db, {"op": "put", "key": key, "payload": payload})
+        claimed = run(self.db, {"op": "claim", "now": 0, "lease": 10})
+        self.assertEqual(claimed["job"]["key"], key)
+        self.assertEqual(claimed["job"]["payload"], payload)
+
+    def test_claim_ordering(self):
+        run(self.db, {"op": "put", "key": "low", "payload": 1, "priority": 1, "ready": 0})
+        run(self.db, {"op": "put", "key": "high", "payload": 2, "priority": 5, "ready": 0})
+        run(self.db, {"op": "put", "key": "later", "payload": 3, "priority": 5, "ready": 5})
+
+        first = run(self.db, {"op": "claim", "now": 10, "lease": 5})
+        self.assertEqual(first["job"]["key"], "high")
+
+        second = run(self.db, {"op": "claim", "now": 10, "lease": 5})
+        self.assertEqual(second["job"]["key"], "later")
+
+        third = run(self.db, {"op": "claim", "now": 10, "lease": 5})
+        self.assertEqual(third["job"]["key"], "low")
+
+        none = run(self.db, {"op": "claim", "now": 10, "lease": 5})
+        self.assertEqual(none, {"job": None})
+
+    def test_finish_and_counts(self):
+        run(self.db, {"op": "put", "key": "j", "payload": {"n": 1}})
+        claimed = run(self.db, {"op": "claim", "now": 1, "lease": 10})
+        job = claimed["job"]
+        self.assertEqual(job["attempt"], 1)
+        self.assertEqual(job["until"], 11)
+
+        counts = run(self.db, {"op": "counts", "now": 2})
+        self.assertEqual(counts, {"waiting": 0, "ready": 0, "running": 1, "done": 0, "dead": 0})
+
+        ok = run(
+            self.db,
+            {"op": "finish", "id": job["id"], "token": job["token"], "now": 2},
+        )
+        self.assertEqual(ok, {"ok": True})
+
+        after = run(self.db, {"op": "counts", "now": 2})
+        self.assertEqual(after, {"waiting": 0, "ready": 0, "running": 0, "done": 1, "dead": 0})
+
+    def test_fail_reschedule_and_dead(self):
+        run(self.db, {"op": "put", "key": "r", "payload": 0, "limit": 2})
+        c1 = run(self.db, {"op": "claim", "now": 0, "lease": 5})["job"]
+        run(
+            self.db,
+            {"op": "fail", "id": c1["id"], "token": c1["token"], "now": 1, "retry_at": 10},
+        )
+        counts = run(self.db, {"op": "counts", "now": 2})
+        self.assertEqual(counts["waiting"], 1)
+        self.assertEqual(counts["ready"], 0)
+
+        c2 = run(self.db, {"op": "claim", "now": 10, "lease": 5})["job"]
+        self.assertEqual(c2["attempt"], 2)
+        run(
+            self.db,
+            {"op": "fail", "id": c2["id"], "token": c2["token"], "now": 11, "retry_at": 20},
+        )
+        dead_counts = run(self.db, {"op": "counts", "now": 12})
+        self.assertEqual(dead_counts["dead"], 1)
+
+    def test_stale_finish_wrong_token_and_expired(self):
+        run(self.db, {"op": "put", "key": "s", "payload": 1})
+        claimed = run(self.db, {"op": "claim", "now": 0, "lease": 5})["job"]
+
+        stale_token = run(
+            self.db,
+            {"op": "finish", "id": claimed["id"], "token": "bad", "now": 1},
+        )
+        self.assertEqual(stale_token, {"error": "stale"})
+
+        expired = run(
+            self.db,
+            {"op": "finish", "id": claimed["id"], "token": claimed["token"], "now": 10},
+        )
+        self.assertEqual(expired, {"error": "stale"})
+
+    def test_reclaim_invalidates_old_token(self):
+        run(self.db, {"op": "put", "key": "t", "payload": 1, "limit": 3})
+        c1 = run(self.db, {"op": "claim", "now": 0, "lease": 2})["job"]
+        run(self.db, {"op": "counts", "now": 5})
+        c2 = run(self.db, {"op": "claim", "now": 5, "lease": 5})["job"]
+        self.assertEqual(c2["attempt"], 2)
+
+        old = run(
+            self.db,
+            {"op": "finish", "id": c1["id"], "token": c1["token"], "now": 6},
+        )
+        self.assertEqual(old, {"error": "stale"})
+
+    def test_expiration_in_counts_without_claim(self):
+        run(self.db, {"op": "put", "key": "e", "payload": 1, "limit": 1})
+        run(self.db, {"op": "claim", "now": 0, "lease": 5})
+        counts = run(self.db, {"op": "counts", "now": 10})
+        self.assertEqual(counts["dead"], 1)
+        self.assertEqual(counts["running"], 0)
+
+    def test_put_after_done_unchanged(self):
+        run(self.db, {"op": "put", "key": "done", "payload": {"v": 1}})
+        job = run(self.db, {"op": "claim", "now": 0, "lease": 3})["job"]
+        run(self.db, {"op": "finish", "id": job["id"], "token": job["token"], "now": 1})
+
+        again = run(self.db, {"op": "put", "key": "done", "payload": {"v": 9}})
+        self.assertEqual(again, {"id": job["id"], "created": False})
+
+        claimed = run(self.db, {"op": "claim", "now": 2, "lease": 3})
+        self.assertEqual(claimed, {"job": None})
+        counts = run(self.db, {"op": "counts", "now": 2})
+        self.assertEqual(counts["done"], 1)
+
+    def test_invalid_inputs(self):
+        cases = [
+            {"op": "nope"},
+            {"op": "put", "key": "", "payload": 1},
+            {"op": "put", "key": "k"},
+            {"op": "put", "key": "k", "payload": 1, "ready": True},
+            {"op": "claim", "now": 0, "lease": 0},
+            {"op": "finish", "id": 0, "token": "x", "now": 0},
+            {"op": "fail", "id": 1, "token": "x", "now": 0},
+            {"op": "counts"},
+        ]
+        for req in cases:
+            out = run(self.db, req)
+            self.assertEqual(out, {"error": "invalid"}, msg=str(req))
+
+    def test_unknown_fields_ignored_on_put(self):
+        out = run(
+            self.db,
+            {"op": "put", "key": "k", "payload": 1, "extra": True, "ready": 0},
+        )
+        self.assertTrue(out["created"])
+
+    def test_db_path_with_spaces(self):
+        spaced = os.path.join(self.tmp.name, "my queue.db")
+        out = run(spaced, {"op": "put", "key": "x", "payload": 1})
+        self.assertEqual(out["created"], True)
+
+    def test_concurrent_claims(self):
+        run(self.db, {"op": "put", "key": "c1", "payload": 1})
+        run(self.db, {"op": "put", "key": "c2", "payload": 2})
+        run(self.db, {"op": "put", "key": "c3", "payload": 3})
+
+        ids = []
+        lock = threading.Lock()
+
+        def claim_once():
+            result = run(self.db, {"op": "claim", "now": 0, "lease": 100})
+            if result["job"] is not None:
+                with lock:
+                    ids.append(result["job"]["id"])
+
+        threads = [threading.Thread(target=claim_once) for _ in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+        self.assertEqual(len(ids), 3)
+        self.assertEqual(len(set(ids)), 3)
+
+        counts = run(self.db, {"op": "counts", "now": 0})
+        self.assertEqual(counts["running"], 3)
+
+
+if __name__ == "__main__":
+    unittest.main()

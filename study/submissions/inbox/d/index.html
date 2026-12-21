@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Триаж инцидентов</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <h1>Триаж инцидентов</h1>
+      <p class="subtitle">Офлайн-просмотр снимка событий</p>
+    </header>
+
+    <main class="app-main">
+      <section class="panel import-panel" aria-labelledby="import-heading">
+        <h2 id="import-heading">Загрузка снимка</h2>
+        <label class="field-label" for="draft">Вставьте JSON-события (по одному на строку)</label>
+        <textarea
+          id="draft"
+          rows="6"
+          spellcheck="false"
+          placeholder="Каждая строка — отдельное JSON-событие"
+        ></textarea>
+        <div class="import-actions">
+          <button type="button" id="apply">Применить снимок</button>
+        </div>
+        <div id="notice" role="status" class="notice" aria-live="polite"></div>
+      </section>
+
+      <section class="panel filters-panel" aria-labelledby="filters-heading">
+        <h2 id="filters-heading">Фильтры</h2>
+        <div class="filters-grid">
+          <div class="filter-field">
+            <label class="field-label" for="search">Поиск</label>
+            <input
+              type="search"
+              id="search"
+              autocomplete="off"
+              placeholder="Название или идентификатор"
+            />
+          </div>
+          <div class="filter-field">
+            <label class="field-label" for="level">Уровень</label>
+            <select id="level">
+              <option value="0">Все уровни</option>
+              <option value="1">Уровень 1</option>
+              <option value="2">Уровень 2</option>
+              <option value="3">Уровень 3</option>
+            </select>
+          </div>
+          <div class="filter-field checkbox-field">
+            <input type="checkbox" id="open" />
+            <label for="open">Только неподтверждённые</label>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel stats-panel" aria-labelledby="stats-heading">
+        <h2 id="stats-heading">Сводка</h2>
+        <dl class="stats-grid">
+          <div class="stat-item">
+            <dt>Видимых</dt>
+            <dd><span id="summary-visible" class="stat-value">0</span></dd>
+          </div>
+          <div class="stat-item">
+            <dt>Всего</dt>
+            <dd><span id="summary-total" class="stat-value">0</span></dd>
+          </div>
+          <div class="stat-item">
+            <dt>Неподтверждённых</dt>
+            <dd><span id="summary-unack" class="stat-value">0</span></dd>
+          </div>
+        </dl>
+        <p class="summary-line">
+          <span class="summary-label">Итого:</span>
+          <span id="summary">0/0/0</span>
+        </p>
+        <div class="stats-actions">
+          <button type="button" id="undo" disabled>Отменить подтверждение</button>
+        </div>
+      </section>
+
+      <section class="panel list-panel" aria-labelledby="list-heading">
+        <h2 id="list-heading">Инциденты</h2>
+        <ul id="list" class="incident-list"></ul>
+        <p id="empty-state" class="empty-state" hidden>Нет инцидентов для отображения.</p>
+      </section>
+    </main>
+
+    <script src="model.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,83 @@
+[
+  {
+    "id": "react-memo-cache-reuse",
+    "kind": "implementation",
+    "language": "javascript",
+    "prompt": "React component:\n\nfunction Dashboard({ items, query }) {\n  const [page, setPage] = useState(1)\n  const visible = useMemo(() => items.filter(i => i.includes(query)), [items, query])\n  return <List rows={visible} page={page} />\n}\n\nAssume a single mount, production React, no cache eviction, no StrictMode, no compiler, and the same items array reference across all renders. The component renders 4 times in this order:\nrender 1: items=[\"app\",\"api\"], query=\"a\", page=1\nrender 2: items=[\"app\",\"api\"], query=\"a\", page=1\nrender 3: items=[\"app\",\"api\"], query=\"ap\", page=1\nrender 4: items=[\"app\",\"api\"], query=\"ap\", page=1\n\nQuestion: how many times does the useMemo factory run in total, and how many of the 4 renders reuse the cached array instead of recomputing it? Reply with only strict JSON, no markdown, with fields: memoRuns (int), cacheReuseRenders (int).",
+    "expected": {
+      "memoRuns": 2,
+      "cacheReuseRenders": 2
+    }
+  },
+  {
+    "id": "python-mutable-default-append",
+    "kind": "implementation",
+    "language": "python",
+    "prompt": "Python code:\n\ndef collect(items, seen=[]):\n    for i in items:\n        if i not in seen:\n            seen.append(i)\n    return seen\n\na = collect([1, 2])\nb = collect([2, 3])\n\nQuestion: how many elements does the list returned by the second call contain, and how many append operations ran during that second call? Reply with only strict JSON, no markdown, with fields: bLength (int), secondCallAppends (int).",
+    "expected": {
+      "bLength": 3,
+      "secondCallAppends": 1
+    }
+  },
+  {
+    "id": "log-error-line-count",
+    "kind": "diagnosis",
+    "language": "text",
+    "prompt": "Log lines:\n\n2024-05-02T09:00:01Z INFO  auth    login ok user=7\n2024-05-02T09:00:02Z ERROR auth    token expired user=7\n2024-05-02T09:00:03Z WARN  cache   miss key=cart\n2024-05-02T09:00:04Z ERROR pay     timeout upstream=checkout\n2024-05-02T09:00:05Z ERROR pay     timeout upstream=checkout\n2024-05-02T09:00:06Z INFO  cache   hit key=cart\n\nQuestion: how many lines have level ERROR, and how many distinct service names appear on at least one ERROR line? Reply with only strict JSON, no markdown, with fields: errorLines (int), errorServices (int).",
+    "expected": {
+      "errorLines": 3,
+      "errorServices": 2
+    }
+  },
+  {
+    "id": "module-graph-transitive-deps",
+    "kind": "search",
+    "language": "text",
+    "prompt": "Module dependency graph, where A -> B means A depends on B:\n\napp -> core, utils\ncore -> utils\nutils -> (none)\nlogger -> (none)\n\nQuestion: how many distinct reachable dependencies (direct and indirect) does app have, and which direct dependency of app has no dependencies of its own? Reply with only strict JSON, no markdown, with fields: transitiveDeps (int), leafDep (short ASCII string identifier, exact module name).",
+    "expected": {
+      "transitiveDeps": 2,
+      "leafDep": "utils"
+    }
+  },
+  {
+    "id": "clamp-test-failure-id",
+    "kind": "tests",
+    "language": "python",
+    "prompt": "Python code:\n\ndef clamp(value, low, high):\n    if value < low:\n        return low\n    if value > high:\n        return low\n    return value\n\nTest cases (id, value, low, high, expected):\nT1: (5, 1, 10) -> 5\nT2: (0, 1, 10) -> 1\nT3: (12, 1, 10) -> 10\nT4: (-3, 1, 10) -> 1\n\nQuestion: how many test cases return a value different from expected, and what is the id of the first failing test case? Reply with only strict JSON, no markdown, with fields: failingCount (int), firstFailingId (short ASCII string identifier such as T1).",
+    "expected": {
+      "failingCount": 1,
+      "firstFailingId": "T3"
+    }
+  },
+  {
+    "id": "binary-search-iteration-count",
+    "kind": "implementation",
+    "language": "python",
+    "prompt": "Python code:\n\narr = [3, 7, 12, 18, 25, 31, 40, 55]\ntarget = 31\nlo, hi = 0, len(arr) - 1\nwhile lo <= hi:\n    mid = (lo + hi) // 2\n    if arr[mid] == target:\n        break\n    elif arr[mid] < target:\n        lo = mid + 1\n    else:\n        hi = mid - 1\n\nQuestion: how many iterations of the while loop run before the loop ends, and what is the value of mid in the final iteration? Reply with only strict JSON, no markdown, with fields: iterations (int), finalMid (int).",
+    "expected": {
+      "iterations": 2,
+      "finalMid": 5
+    }
+  },
+  {
+    "id": "two-lock-deadlock-review",
+    "kind": "review",
+    "language": "python",
+    "prompt": "Python code:\n\nimport threading\n\nlock_a = threading.Lock()\nlock_b = threading.Lock()\n\ndef worker_1():\n    with lock_a:\n        with lock_b:\n            pass\n\ndef worker_2():\n    with lock_b:\n        with lock_a:\n            pass\n\nthreading.Thread(target=worker_1).start()\nthreading.Thread(target=worker_2).start()\n\nQuestion: is a deadlock possible when both threads run, and how many locks does each blocked thread hold in that deadlock? Reply with only strict JSON, no markdown, with fields: deadlockPossible (bool), locksHeldWhileWaiting (int).",
+    "expected": {
+      "deadlockPossible": true,
+      "locksHeldWhileWaiting": 1
+    }
+  },
+  {
+    "id": "user-endpoint-validation-errors",
+    "kind": "diagnosis",
+    "language": "http",
+    "prompt": "API spec:\n\nPOST /v1/users\nRules, checked in this order: name, email, age\n- name: required string, 1..40 characters after trimming spaces\n- email: required string containing @ and at least one . after the @\n- age: required integer >= 18\n- if the body is not valid JSON, respond 400; otherwise respond 422 with one error per violated rule\n\nRequest body:\n{\"name\": \"  \", \"email\": \"al@example.com\", \"age\": 17}\n\nQuestion: what HTTP status code is returned, how many rules are violated, and which field name comes first in the error list? Reply with only strict JSON, no markdown, with fields: status (int), errorCount (int), firstErrorField (short ASCII string identifier).",
+    "expected": {
+      "status": 422,
+      "errorCount": 2,
+      "firstErrorField": "name"
+    }
+  }
+]

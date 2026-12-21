@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-21",
+  "suite": "3567785bf988730a62c8",
+  "cases": 8,
+  "results": {
+    "codex/gpt-6.3-astra": [
+      {
+        "strategy": "frontier",
+        "effort": "medium",
+        "proof": "verified",
+        "runs_s": [
+          7.767,
+          8.026
+        ],
+        "median_s": 7.896,
+        "correct": 16,
+        "total": 16
+      },
+      {
+        "strategy": "legacy",
+        "effort": "medium",
+        "proof": "verified",
+        "runs_s": [
+          15.11,
+          14.314
+        ],
+        "median_s": 14.712,
+        "correct": 16,
+        "total": 16
+      }
+    ],
+    "cursor/composer-2.5": [
+      {
+        "strategy": "adaptive",
+        "effort": "default",
+        "proof": "launch",
+        "runs_s": [
+          28.402,
+          22.595
+        ],
+        "median_s": 25.498,
+        "correct": 16,
+        "total": 16
+      }
+    ],
+    "opencode2/litellm/qwen4-35b-a3b-w4a16-think": [
+      {
+        "strategy": "adaptive",
+        "effort": "default",
+        "proof": "verified",
+        "runs_s": [
+          9.029,
+          6.978
+        ],
+        "median_s": 8.003,
+        "correct": 16,
+        "total": 16
+      }
+    ],
+    "kimi/kimi-code/k3.1-pro-highspeed": [
+      {
+        "strategy": "adaptive",
+        "effort": "default",
+        "proof": "verified",
+        "runs_s": [
+          10.014,
+          12.01
+        ],
+        "median_s": 11.012,
+        "correct": 16,
+        "total": 16
+      }
+    ]
+  }
+}

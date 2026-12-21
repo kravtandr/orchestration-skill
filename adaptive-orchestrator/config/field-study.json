@@ -1,0 +1,664 @@
+{
+  "meta": {
+    "date": "2026-12-21",
+    "attempts": 63,
+    "proof": {
+      "verified": 48,
+      "launch": 14,
+      "unconfirmed": 1
+    },
+    "code_files": 25,
+    "corpus_bytes": 3949017
+  },
+  "profiles": {
+    "codex/gpt-6.3-astra": {
+      "proof": "verified",
+      "effort": "medium",
+      "development": {
+        "queue": {
+          "s": 75.415,
+          "check_s": 24.493,
+          "passed": 14,
+          "total": 14,
+          "accepted": true,
+          "peak_input": 28440,
+          "extra": {
+            "cold": 24,
+            "strict": true,
+            "numbers": true
+          }
+        },
+        "quota": {
+          "s": 69.956,
+          "check_s": 0.556,
+          "passed": 14,
+          "total": 14,
+          "accepted": true,
+          "peak_input": 32570
+        },
+        "browser": {
+          "s": 65.195,
+          "check_s": 4.53,
+          "passed": 16,
+          "total": 16,
+          "accepted": true,
+          "peak_input": 31754
+        },
+        "corpus": {
+          "s": 43.197,
+          "check_s": 2.067,
+          "passed": 14,
+          "total": 14,
+          "accepted": true,
+          "peak_input": 26751
+        },
+        "inbox": {
+          "s": 93.382,
+          "check_s": 5.158,
+          "passed": 17,
+          "total": 17,
+          "accepted": true,
+          "peak_input": 30150
+        }
+      },
+      "context": {
+        "small": {
+          "bytes": 5296,
+          "s": 10.66,
+          "passed": 8,
+          "total": 8,
+          "fields": 32,
+          "first_input": 25745
+        },
+        "long": {
+          "bytes": 82046,
+          "s": 14.39,
+          "passed": 8,
+          "total": 8,
+          "fields": 32,
+          "first_input": 75619
+        },
+        "deep": {
+          "bytes": 195485,
+          "s": 14.31,
+          "passed": 8,
+          "total": 8,
+          "fields": 32,
+          "first_input": 149203
+        },
+        "cross": {
+          "bytes": 195456,
+          "s": 15.759,
+          "passed": 8,
+          "total": 8,
+          "fields": 32,
+          "first_input": 148727
+        }
+      },
+      "code": {
+        "code": {
+          "bytes": 217875,
+          "s": 7.549,
+          "passed": 12,
+          "total": 12,
+          "fields": 36,
+          "first_input": 74262,
+          "mismatch": []
+        },
+        "inverse": {
+          "bytes": 217875,
+          "s": 7.53,
+          "passed": 12,
+          "total": 12,
+          "fields": 36,
+          "first_input": 74261,
+          "mismatch": []
+        }
+      },
+      "test_quality": {
+        "tests": 5,
+        "detected": 24,
+        "total": 24,
+        "groups": {
+          "validation": 8,
+          "resolution": 8,
+          "selection": 8
+        },
+        "keyboard": true,
+        "contrast": true
+      }
+    },
+    "opencode2/litellm/qwen4-35b-a3b-w4a16-think": {
+      "proof": "verified",
+      "effort": "default",
+      "development": {
+        "queue": {
+          "s": 272.212,
+          "check_s": 38.182,
+          "passed": 14,
+          "total": 14,
+          "accepted": false,
+          "peak_input": 57819,
+          "extra": {
+            "cold": 24,
+            "strict": false,
+            "numbers": false
+          }
+        },
+        "quota": {
+          "s": 319.66,
+          "check_s": 0.554,
+          "passed": 14,
+          "total": 14,
+          "accepted": true,
+          "peak_input": 128892
+        },
+        "browser": {
+          "s": 338.471,
+          "check_s": 4.548,
+          "passed": 15,
+          "total": 16,
+          "accepted": false,
+          "peak_input": 129138,
+          "missed": [
+            "quick"
+          ]
+        },
+        "corpus": {
+          "s": 160.64,
+          "check_s": 2.62,
+          "passed": 14,
+          "total": 14,
+          "accepted": true,
+          "peak_input": 70159
+        },
+        "inbox": {
+          "s": 479.107,
+          "check_s": 4.834,
+          "passed": 17,
+          "total": 17,
+          "accepted": true,
+          "peak_input": 115943
+        }
+      },
+      "context": {
+        "small": {
+          "bytes": 5296,
+          "s": 8.757,
+          "passed": 3,
+          "total": 8,
+          "fields": 16,
+          "first_input": 18476,
+          "correction": {
+            "rows": 8,
+            "fields": 32,
+            "gap_s": 19.139
+          },
+          "first_token_s": 1.942,
+          "stream_tps": 301.7,
+          "length_stops": 0
+        },
+        "long": {
+          "bytes": 82046,
+          "s": 38.767,
+          "passed": 8,
+          "total": 8,
+          "fields": 32,
+          "first_input": 87370,
+          "first_token_s": 20.544,
+          "stream_tps": 359.4,
+          "length_stops": 0
+        },
+        "deep": {
+          "bytes": 195485,
+          "s": 84.562,
+          "passed": 8,
+          "total": 8,
+          "fields": 32,
+          "first_input": 189394,
+          "first_token_s": 50.163,
+          "stream_tps": 341.4,
+          "length_stops": 0
+        },
+        "cross": {
+          "bytes": 195456,
+          "s": 67.774,
+          "passed": 8,
+          "total": 8,
+          "fields": 32,
+          "first_input": 189366,
+          "first_token_s": 48.933,
+          "stream_tps": 343.0,
+          "length_stops": 0
+        },
+        "far": {
+          "bytes": 849290,
+          "s": 429.547,
+          "passed": 8,
+          "total": 8,
+          "fields": 32,
+          "first_input": 777499,
+          "first_token_s": 258.109,
+          "stream_tps": 321.6,
+          "length_stops": 1
+        }
+      },
+      "code": {
+        "code": {
+          "bytes": 217875,
+          "s": 81.923,
+          "passed": 12,
+          "total": 12,
+          "fields": 36,
+          "first_input": 71088,
+          "mismatch": [],
+          "first_token_s": 16.956,
+          "stream_tps": 308.1,
+          "length_stops": 0
+        },
+        "inverse": {
+          "bytes": 217875,
+          "s": 54.863,
+          "passed": 11,
+          "total": 12,
+          "fields": 35,
+          "first_input": 71090,
+          "mismatch": [
+            "paths"
+          ],
+          "first_token_s": 16.887,
+          "stream_tps": 305.2,
+          "length_stops": 0
+        }
+      },
+      "stream": {
+        "n": 5,
+        "median_tps": 341.4,
+        "min_tps": 301.7,
+        "max_tps": 359.4
+      },
+      "isolated": {
+        "long": {
+          "bytes": 81778,
+          "s": 48.21,
+          "passed": 8,
+          "total": 8,
+          "fields": 32
+        },
+        "deep": {
+          "bytes": 195217,
+          "s": 38.884,
+          "passed": 8,
+          "total": 8,
+          "fields": 32
+        },
+        "wide": {
+          "bytes": 849108,
+          "s": 238.86,
+          "infra": true
+        }
+      },
+      "test_quality": {
+        "tests": 36,
+        "detected": 23,
+        "total": 24,
+        "groups": {
+          "validation": 8,
+          "resolution": 7,
+          "selection": 8
+        },
+        "keyboard": false,
+        "contrast": false
+      }
+    },
+    "kimi/kimi-code/k3.1-pro-highspeed": {
+      "proof": "verified",
+      "effort": "default",
+      "development": {
+        "queue": {
+          "s": 150.264,
+          "check_s": 19.24,
+          "passed": 14,
+          "total": 14,
+          "accepted": false,
+          "peak_input": 33909,
+          "extra": {
+            "cold": 24,
+            "strict": true,
+            "numbers": false
+          }
+        },
+        "quota": {
+          "s": 149.697,
+          "check_s": 0.539,
+          "passed": 14,
+          "total": 14,
+          "accepted": true,
+          "peak_input": 45816
+        },
+        "browser": {
+          "s": 237.361,
+          "check_s": 4.472,
+          "passed": 16,
+          "total": 16,
+          "accepted": true,
+          "peak_input": 54401
+        },
+        "corpus": {
+          "s": 101.228,
+          "check_s": 1.92,
+          "passed": 14,
+          "total": 14,
+          "accepted": true,
+          "peak_input": 27253
+        },
+        "inbox": {
+          "s": 198.007,
+          "check_s": 5.039,
+          "passed": 17,
+          "total": 17,
+          "accepted": true,
+          "peak_input": 45517
+        }
+      },
+      "context": {
+        "small": {
+          "bytes": 5296,
+          "s": 15.075,
+          "passed": 8,
+          "total": 8,
+          "fields": 32,
+          "first_input": 19167
+        },
+        "long": {
+          "bytes": 82046,
+          "s": 15.081,
+          "passed": 8,
+          "total": 8,
+          "fields": 32,
+          "first_input": 68813
+        },
+        "deep": {
+          "bytes": 195485,
+          "s": 19.916,
+          "passed": 8,
+          "total": 8,
+          "fields": 32,
+          "first_input": 142074
+        },
+        "cross": {
+          "bytes": 195456,
+          "s": 18.797,
+          "passed": 8,
+          "total": 8,
+          "fields": 32,
+          "first_input": 141674
+        },
+        "wide": {
+          "bytes": 849376,
+          "s": 43.753,
+          "passed": 8,
+          "total": 8,
+          "fields": 32,
+          "first_input": 566996
+        },
+        "far": {
+          "bytes": 849290,
+          "s": 40.038,
+          "passed": 8,
+          "total": 8,
+          "fields": 32,
+          "first_input": 565694
+        }
+      },
+      "code": {
+        "code": {
+          "bytes": 217875,
+          "s": 19.332,
+          "passed": 11,
+          "total": 12,
+          "fields": 34,
+          "first_input": 70565,
+          "mismatch": [
+            "clock"
+          ]
+        },
+        "inverse": {
+          "bytes": 217875,
+          "s": 21.146,
+          "passed": 11,
+          "total": 12,
+          "fields": 34,
+          "first_input": 70559,
+          "mismatch": [
+            "clock"
+          ]
+        }
+      },
+      "test_quality": {
+        "tests": 14,
+        "detected": 22,
+        "total": 24,
+        "groups": {
+          "validation": 8,
+          "resolution": 8,
+          "selection": 6
+        },
+        "keyboard": true,
+        "contrast": true
+      }
+    },
+    "cursor/composer-2.5": {
+      "proof": "launch",
+      "effort": "default",
+      "development": {
+        "queue": {
+          "s": 96.575,
+          "check_s": 23.443,
+          "passed": 14,
+          "total": 14,
+          "accepted": false,
+          "extra": {
+            "cold": 23,
+            "strict": false,
+            "numbers": false
+          }
+        },
+        "quota": {
+          "s": 193.617,
+          "check_s": 0.536,
+          "passed": 12,
+          "total": 14,
+          "accepted": false,
+          "missed": [
+            "age",
+            "other_pool"
+          ]
+        },
+        "browser": {
+          "s": 105.08,
+          "check_s": 4.414,
+          "passed": 15,
+          "total": 16,
+          "accepted": false,
+          "missed": [
+            "quick"
+          ]
+        },
+        "corpus": {
+          "s": 100.406,
+          "check_s": 2.451,
+          "passed": 14,
+          "total": 14,
+          "accepted": true
+        },
+        "inbox": {
+          "s": 107.263,
+          "check_s": 5.096,
+          "passed": 17,
+          "total": 17,
+          "accepted": true
+        }
+      },
+      "context": {
+        "small": {
+          "bytes": 5296,
+          "s": 28.48,
+          "passed": 8,
+          "total": 8,
+          "fields": 32
+        },
+        "long": {
+          "bytes": 82046,
+          "s": 38.771,
+          "passed": 6,
+          "total": 8,
+          "fields": 30
+        },
+        "deep": {
+          "bytes": 195485,
+          "s": 35.966,
+          "passed": 8,
+          "total": 8,
+          "fields": 32
+        },
+        "cross": {
+          "bytes": 195456,
+          "s": 71.877,
+          "passed": 7,
+          "total": 8,
+          "fields": 31,
+          "excluded": true
+        },
+        "recross": {
+          "bytes": 195456,
+          "s": 58.151,
+          "passed": 6,
+          "total": 8,
+          "fields": 30
+        }
+      },
+      "code": {
+        "code": {
+          "bytes": 217875,
+          "s": 57.778,
+          "passed": 12,
+          "total": 12,
+          "fields": 36,
+          "mismatch": [],
+          "delivery": "transcript"
+        },
+        "inverse": {
+          "bytes": 217875,
+          "s": 67.509,
+          "passed": 12,
+          "total": 12,
+          "fields": 36,
+          "mismatch": [],
+          "delivery": "reportPath",
+          "excluded": true
+        },
+        "recode": {
+          "bytes": 217875,
+          "s": 66.886,
+          "passed": 11,
+          "total": 12,
+          "fields": 35,
+          "mismatch": [
+            "collision"
+          ],
+          "delivery": "transcript"
+        }
+      },
+      "test_quality": {
+        "tests": 16,
+        "detected": 11,
+        "total": 24,
+        "groups": {
+          "validation": 3,
+          "resolution": 4,
+          "selection": 4
+        },
+        "keyboard": false,
+        "contrast": true
+      }
+    }
+  },
+  "comparisons": {
+    "solo": {
+      "wall_s": [
+        93.382,
+        100.616,
+        97.46
+      ],
+      "median_s": 97.46,
+      "codex": {
+        "output": 5936,
+        "uncached_input": 10546
+      },
+      "check_s": [
+        5.158,
+        5.069,
+        4.96
+      ],
+      "accepted": 3
+    },
+    "pair": {
+      "wall_s": [
+        97.655,
+        99.116,
+        89.018
+      ],
+      "median_s": 97.655,
+      "codex": {
+        "output": 5581,
+        "uncached_input": 18939
+      },
+      "check_s": [
+        5.234,
+        5.162,
+        5.183
+      ],
+      "accepted": 3,
+      "kimi": {
+        "output": 7109,
+        "uncached_input": 13610
+      },
+      "core_s": [
+        64.693,
+        64.517,
+        68.987
+      ],
+      "ui_s": [
+        97.655,
+        99.116,
+        89.014
+      ],
+      "worker_sum_s": [
+        162.348,
+        163.633,
+        158.001
+      ]
+    },
+    "navigation": {
+      "draft_s": 40.423,
+      "after_draft_s": 69.445,
+      "repair_s": 133.269,
+      "passed": 16,
+      "extra_passed": 1,
+      "extra_total": 4
+    },
+    "mutations": {
+      "solo": [
+        24,
+        24,
+        24
+      ],
+      "pair": [
+        23,
+        24,
+        23
+      ]
+    }
+  }
+}

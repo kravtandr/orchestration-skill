@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""CLI entry point for the local job queue.
+
+Usage (fresh process per command):
+
+    python3 -B cli.py DBPATH < request.json
+
+Reads exactly one UTF-8 JSON object from stdin, prints exactly one JSON
+value to stdout and always exits 0. Unknown fields on known ops are ignored;
+anything malformed or out of contract yields {"error": "invalid"} without
+touching the database.
+"""
+
+import json
+import sys
+import traceback
+
+import store as store_module
+
+MIN32 = -(2 ** 31)
+MAX32 = 2 ** 31 - 1
+
+_MISSING = object()
+
+
+class Invalid(Exception):
+    """Request violates the protocol contract."""
+
+
+def _check_int(value):
+    """Integer within signed 32-bit range; bools are NOT integers."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise Invalid
+    if value < MIN32 or value > MAX32:
+        raise Invalid
+    return value
+
+
+def _required_int(req, field):
+    if field not in req:
+        raise Invalid
+    return _check_int(req[field])
+
+
+def _optional_int(req, field, default):
+    value = req.get(field, _MISSING)
+    if value is _MISSING:
+        return default
+    return _check_int(value)
+
+
+def _positive_int(req, field):
+    value = _required_int(req, field)
+    if value <= 0:
+        raise Invalid
+    return value
+
+
+def _optional_positive_int(req, field, default):
+    value = req.get(field, _MISSING)
+    if value is _MISSING:
+        return default
+    value = _check_int(value)
+    if value <= 0:
+        raise Invalid
+    return value
+
+
+def _nonempty_str(req, field):
+    if field not in req:
+        raise Invalid
+    value = req[field]
+    if not isinstance(value, str) or value == "":
+        raise Invalid
+    return value
+
+
+def _handle_put(req):
+    if "key" not in req:
+        raise Invalid
+    key = req["key"]
+    if not isinstance(key, str) or key == "":
+        raise Invalid
+    if "payload" not in req:
+        raise Invalid
+    ready = _optional_int(req, "ready", 0)
+    priority = _optional_int(req, "priority", 0)
+    limit = _optional_positive_int(req, "limit", 3)
+    return {"key": key, "payload": req["payload"], "ready": ready,
+            "priority": priority, "limit": limit}
+
+
+def _handle_claim(req):
+    return {"now": _required_int(req, "now"),
+            "lease": _positive_int(req, "lease")}
+
+
+def _handle_finish(req):
+    return {"job_id": _positive_int(req, "id"),
+            "token": _nonempty_str(req, "token"),
+            "now": _required_int(req, "now")}
+
+
+def _handle_fail(req):
+    return {"job_id": _positive_int(req, "id"),
+            "token": _nonempty_str(req, "token"),
+            "now": _required_int(req, "now"),
+            "retry_at": _required_int(req, "retry_at")}
+
+
+def _handle_counts(req):
+    return {"now": _required_int(req, "now")}
+
+
+def _dispatch(store, req):
+    if not isinstance(req, dict):
+        raise Invalid
+    op = req.get("op")
+    if op == "put":
+        args = _handle_put(req)
+        job_id, created = store.put(
+            args["key"], args["payload"], args["ready"],
+            args["priority"], args["limit"])
+        return {"id": job_id, "created": created}
+    if op == "claim":
+        args = _handle_claim(req)
+        job = store.claim(args["now"], args["lease"])
+        return {"job": job}
+    if op == "finish":
+        args = _handle_finish(req)
+        if store.finish(args["job_id"], args["token"], args["now"]):
+            return {"ok": True}
+        return {"error": "stale"}
+    if op == "fail":
+        args = _handle_fail(req)
+        if store.fail(args["job_id"], args["token"], args["now"],
+                      args["retry_at"]):
+            return {"ok": True}
+        return {"error": "stale"}
+    if op == "counts":
+        return store.counts(_handle_counts(req)["now"])
+    raise Invalid
+
+
+def _emit(value):
+    sys.stdout.write(json.dumps(value, ensure_ascii=False) + "\n")
+    sys.stdout.flush()
+
+
+def main():
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+    if len(sys.argv) != 2:
+        sys.stderr.write("usage: python3 -B cli.py DBPATH\n")
+        _emit({"error": "invalid"})
+        return 0
+    raw = sys.stdin.buffer.read()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        _emit({"error": "invalid"})
+        return 0
+    try:
+        req = json.loads(text)
+    except (ValueError, TypeError):
+        _emit({"error": "invalid"})
+        return 0
+    try:
+        store = store_module.Store(sys.argv[1])
+    except Exception:
+        traceback.print_exc(file=sys.stderr)
+        _emit({"error": "invalid"})
+        return 0
+    try:
+        _emit(_dispatch(store, req))
+    except Invalid:
+        _emit({"error": "invalid"})
+    except Exception:
+        # Never crash and never exit nonzero; the JSON contract still holds.
+        traceback.print_exc(file=sys.stderr)
+        _emit({"error": "invalid"})
+    finally:
+        store.close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

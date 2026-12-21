@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Справочник по скиллу Adaptive Orchestrator для Orca. Как координатор выбирает модели, делегирует задачи и принимает работу."
+    />
+    <title>Adaptive Orchestrator — устройство скилла</title>
+    <link rel="icon" href="mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css?v=9685086afc0a" />
+    <link rel="stylesheet" href="study.css?v=95ff34caf05d" />
+    <link rel="stylesheet" href="parallelism.css?v=7081018349cf" />
+    <link rel="stylesheet" href="orca.css?v=0600522d69fe" />
+    <link rel="stylesheet" href="team.css?v=540cacc4cb1b" />
+    <script defer src="skill-data.js?v=748b81b0c9ad"></script>
+    <script defer src="content.js?v=4152526eab80"></script>
+    <script defer src="diagram.js?v=26b4168ccf92"></script>
+    <script defer src="study.js?v=971538231680"></script>
+    <script defer src="parallelism.js?v=d761d0664f07"></script>
+    <script defer src="orca.js?v=fc852e5046f6"></script>
+    <script defer src="team.js?v=b28ada9f26ec"></script>
+    <script defer src="app.js?v=725a6480e91b"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Перейти к содержанию</a>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#overview"
+          ><img src="mark.svg" width="36" height="36" alt="" />Adaptive Orchestrator</a
+        >
+        <nav aria-label="Основные разделы"></nav>
+        <div class="actions">
+          <button type="button" id="find" aria-label="Поиск" aria-keyshortcuts="Meta+k Control+k"></button>
+          <button type="button" id="theme" class="icon-button"></button>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="wrap" tabindex="-1">
+      <noscript>Чтобы открыть интерактивную схему и справочник, включите JavaScript.</noscript>
+    </main>
+    <footer class="wrap"><span>Adaptive Orchestrator для Orca</span><span id="revision"></span></footer>
+    <dialog id="search" aria-label="Поиск по справочнику">
+      <div class="search-bar">
+        <span id="magnifier"></span>
+        <input
+          type="search"
+          aria-label="Поиск"
+          id="query"
+          placeholder="Найти раздел, модель или команду…"
+          autocomplete="off"
+        />
+        <button type="button" class="icon-button" aria-label="Закрыть поиск" id="close-search"></button>
+      </div>
+      <div id="hits"></div>
+    </dialog>
+  </body>
+</html>

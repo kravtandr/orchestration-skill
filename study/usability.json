@@ -1,0 +1,154 @@
+{
+  "engine": "Chromium",
+  "version": "153.0.8010.12",
+  "records": {
+    "inbox-astra": {
+      "360": {
+        "version": "4.14.1",
+        "rules": {},
+        "overflow": false,
+        "focusKept": true,
+        "tabNext": true
+      },
+      "1280": {
+        "version": "4.14.1",
+        "rules": {},
+        "overflow": false,
+        "focusKept": true,
+        "tabNext": true
+      }
+    },
+    "inbox-kimi": {
+      "360": {
+        "version": "4.14.1",
+        "rules": {},
+        "overflow": false,
+        "focusKept": true,
+        "tabNext": true
+      },
+      "1280": {
+        "version": "4.14.1",
+        "rules": {},
+        "overflow": false,
+        "focusKept": true,
+        "tabNext": true
+      }
+    },
+    "inbox-composer": {
+      "360": {
+        "version": "4.14.1",
+        "rules": {},
+        "overflow": false,
+        "focusKept": false,
+        "tabNext": false
+      },
+      "1280": {
+        "version": "4.14.1",
+        "rules": {},
+        "overflow": false,
+        "focusKept": false,
+        "tabNext": false
+      }
+    },
+    "inbox-local": {
+      "360": {
+        "version": "4.14.1",
+        "rules": {
+          "color-contrast": 1
+        },
+        "overflow": false,
+        "focusKept": false,
+        "tabNext": false
+      },
+      "1280": {
+        "version": "4.14.1",
+        "rules": {
+          "color-contrast": 1
+        },
+        "overflow": false,
+        "focusKept": false,
+        "tabNext": false
+      }
+    },
+    "solo2-astra": {
+      "360": {
+        "version": "4.14.1",
+        "rules": {},
+        "overflow": false,
+        "focusKept": true,
+        "tabNext": true
+      },
+      "1280": {
+        "version": "4.14.1",
+        "rules": {},
+        "overflow": false,
+        "focusKept": true,
+        "tabNext": true
+      }
+    },
+    "solo3-astra": {
+      "360": {
+        "version": "4.14.1",
+        "rules": {},
+        "overflow": false,
+        "focusKept": true,
+        "tabNext": true
+      },
+      "1280": {
+        "version": "4.14.1",
+        "rules": {},
+        "overflow": false,
+        "focusKept": true,
+        "tabNext": true
+      }
+    },
+    "team": {
+      "360": {
+        "version": "4.14.1",
+        "rules": {},
+        "overflow": false,
+        "focusKept": true,
+        "tabNext": true
+      },
+      "1280": {
+        "version": "4.14.1",
+        "rules": {},
+        "overflow": false,
+        "focusKept": true,
+        "tabNext": true
+      }
+    },
+    "team2": {
+      "360": {
+        "version": "4.14.1",
+        "rules": {},
+        "overflow": false,
+        "focusKept": true,
+        "tabNext": true
+      },
+      "1280": {
+        "version": "4.14.1",
+        "rules": {},
+        "overflow": false,
+        "focusKept": true,
+        "tabNext": true
+      }
+    },
+    "team3": {
+      "360": {
+        "version": "4.14.1",
+        "rules": {},
+        "overflow": false,
+        "focusKept": true,
+        "tabNext": true
+      },
+      "1280": {
+        "version": "4.14.1",
+        "rules": {},
+        "overflow": false,
+        "focusKept": true,
+        "tabNext": true
+      }
+    }
+  }
+}

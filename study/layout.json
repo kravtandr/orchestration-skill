@@ -1,0 +1,103 @@
+{
+  "engine": "Chromium",
+  "version": "153.0.8010.12",
+  "records": {
+    "inbox-astra": {
+      "360": {
+        "documentWidth": 360,
+        "crossing": []
+      },
+      "1280": {
+        "documentWidth": 1280,
+        "crossing": []
+      }
+    },
+    "inbox-kimi": {
+      "360": {
+        "documentWidth": 360,
+        "crossing": []
+      },
+      "1280": {
+        "documentWidth": 1280,
+        "crossing": []
+      }
+    },
+    "inbox-composer": {
+      "360": {
+        "documentWidth": 360,
+        "crossing": [
+          {
+            "text": "Неподтверждённых",
+            "panel": "panel stats-panel",
+            "side": "right",
+            "cssPixels": 14.5
+          }
+        ]
+      },
+      "1280": {
+        "documentWidth": 1280,
+        "crossing": []
+      }
+    },
+    "inbox-local": {
+      "360": {
+        "documentWidth": 360,
+        "crossing": []
+      },
+      "1280": {
+        "documentWidth": 1280,
+        "crossing": []
+      }
+    },
+    "solo2-astra": {
+      "360": {
+        "documentWidth": 360,
+        "crossing": []
+      },
+      "1280": {
+        "documentWidth": 1280,
+        "crossing": []
+      }
+    },
+    "solo3-astra": {
+      "360": {
+        "documentWidth": 360,
+        "crossing": []
+      },
+      "1280": {
+        "documentWidth": 1280,
+        "crossing": []
+      }
+    },
+    "team": {
+      "360": {
+        "documentWidth": 360,
+        "crossing": []
+      },
+      "1280": {
+        "documentWidth": 1280,
+        "crossing": []
+      }
+    },
+    "team2": {
+      "360": {
+        "documentWidth": 360,
+        "crossing": []
+      },
+      "1280": {
+        "documentWidth": 1280,
+        "crossing": []
+      }
+    },
+    "team3": {
+      "360": {
+        "documentWidth": 360,
+        "crossing": []
+      },
+      "1280": {
+        "documentWidth": 1280,
+        "crossing": []
+      }
+    }
+  }
+}

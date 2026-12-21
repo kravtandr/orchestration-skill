@@ -1,0 +1,535 @@
+/* The sidebar stays dark, as in Orca. Explanations follow the handbook theme. */
+.orca-board {
+  --orca-panel: #393939;
+  --orca-error: #ff6568;
+  --orca-connector: #8d8d95;
+}
+.orca-tabs,
+.orca-tabs a,
+.orca-caption,
+.orca-part,
+.orca-strip,
+.orca-logos,
+.orca-count,
+.orca-ref,
+.orca-legend li,
+.orca-rules dt {
+  display: flex;
+  align-items: center;
+}
+.orca-tabs {
+  margin: 0 0 18px;
+  gap: 8px;
+  scroll-margin-block-start: 10px;
+}
+.orca-tabs a {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  border-radius: 10px;
+  gap: 9px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--body);
+}
+.orca-tabs a:is(:hover, [aria-current]) {
+  color: var(--accent);
+  border-color: var(--wire);
+  background: var(--wash);
+}
+.orca-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(390px, 1fr);
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.orca-stage {
+  min-height: 424px;
+  padding: 34px 35px 56px;
+}
+.orca-picker {
+  width: min(100%, 490px);
+}
+/* A longer explanation must not move the next chat out from under the pointer. */
+@media (min-width: 941px) {
+  .orca-picker:has(.orca-chats) {
+    align-self: flex-start;
+    margin-top: 10px;
+  }
+}
+.orca-caption {
+  position: absolute;
+  bottom: 17px;
+  color: var(--sub);
+  font-size: 13px;
+  gap: 7px;
+}
+.orca-window {
+  padding: 14px;
+  border-radius: 19px;
+  background: var(--orca-panel);
+  color: #f4f4f5;
+  box-shadow:
+    0 16px 32px -14px #0f122b4a,
+    inset 0 0 0 1px #fff1;
+}
+.orca-part {
+  outline-offset: 2px;
+  border-radius: 8px;
+  position: relative;
+  gap: 10px;
+  padding: 9px 14px;
+  min-height: 46px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.orca-part strong {
+  font-size: 19px;
+  font-weight: 570;
+  letter-spacing: -0.03em;
+}
+.orca-part small {
+  flex: none;
+  color: #c2c2c5;
+  font-size: 13px;
+  margin-left: auto;
+}
+.orca-window :is(.orca-part, .orca-shortcut):hover {
+  background: #464646;
+}
+.orca-window .orca-part:not(.orca-overview)[aria-current],
+.orca-strip:has([aria-current]),
+.orca-shortcut[data-selected] {
+  background: #514768;
+  box-shadow: inset 0 0 0 1.5px #bfabff;
+  color: white;
+}
+.orca-window a:focus-visible {
+  outline-color: white;
+}
+.orca-part[aria-current] :is(.orca-ref, small) {
+  color: #f1edff;
+}
+.orca-strip {
+  border-radius: 8px;
+  padding-left: 7px;
+}
+.orca-overview {
+  flex: 1;
+  padding-left: 4px;
+}
+.orca-shortcut {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 38px;
+  border-radius: 7px;
+}
+.orca-badged {
+  position: relative;
+}
+.orca-badged::after,
+.orca-red {
+  content: "";
+  background: var(--orca-error);
+  border-radius: 50%;
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+.orca-badged::after {
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+}
+.orca-chats {
+  display: grid;
+  gap: 1px;
+  margin-top: 6px;
+}
+.orca-chat {
+  color: #e1e1e4;
+}
+.orca-chat > svg:first-child {
+  color: #b4b4ba;
+}
+.orca-chat .orca-red {
+  margin: 0 3.5px;
+}
+.orca-ref {
+  gap: 9px;
+  color: #cbcbcf;
+  font-size: 15px;
+}
+.orca-count {
+  gap: 6px;
+  border: 1px solid #fff4;
+  border-radius: 7px;
+  padding: 2px 7px;
+  font-size: 14px;
+}
+.orca-tree .orca-part {
+  padding-block: 12px;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.orca-tree .orca-ref {
+  width: 100%;
+}
+.orca-children {
+  padding-left: 36px;
+  position: relative;
+}
+.orca-children .orca-part {
+  margin-top: 9px;
+}
+.orca-children .orca-part::before {
+  content: "";
+  position: absolute;
+  left: -17px;
+  width: 17px;
+  height: calc(50% + 10px);
+  bottom: 50%;
+  border: solid var(--orca-connector);
+  border-width: 0 0 1.5px 1.5px;
+  border-bottom-left-radius: 10px;
+}
+.orca-children .orca-part:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: -17px;
+  top: calc(50% - 10px);
+  bottom: 0;
+  border-left: 1.5px solid var(--orca-connector);
+}
+.orca-exchange {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(72px, 0.7fr) minmax(0, 1fr);
+  align-items: center;
+}
+.orca-exchange .orca-part {
+  flex-direction: column;
+  gap: 5px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 15px;
+  padding: 22px 7px;
+  box-shadow: 0 6px 15px #3830880b;
+  font-size: 14px;
+  color: var(--body);
+}
+.orca-exchange .symbol {
+  margin-bottom: 8px;
+}
+.orca-exchange .orca-part strong {
+  font-size: 16px;
+  color: var(--ink);
+}
+.orca-exchange .orca-part:is([aria-current], :hover) {
+  border-color: var(--violet);
+  box-shadow: 0 0 0 3px var(--wash);
+}
+.orca-arrows {
+  display: grid;
+  gap: 16px;
+  padding: 0 7px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 570;
+  text-align: center;
+}
+.orca-arrows span {
+  display: grid;
+  align-items: center;
+  gap: 7px;
+}
+.orca-arrows i {
+  position: relative;
+  margin-inline: 3px;
+  height: 2px;
+  background: currentColor;
+}
+.orca-arrows i::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  border: solid;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.orca-arrows span:last-child i {
+  transform: rotate(180deg);
+}
+.orca-roles {
+  display: grid;
+  grid-template-columns: 1fr minmax(74px, 1.25fr) 1fr;
+  align-items: center;
+  align-self: stretch;
+  padding: 9px 12px;
+  margin-top: 15px;
+  border-radius: 11px;
+  background: var(--tint);
+  color: var(--body);
+  font-size: 12px;
+  text-align: center;
+  line-height: 1.35;
+}
+.orca-roles strong {
+  display: block;
+  font-size: 15px;
+  color: var(--ink);
+}
+.orca-roles .orca-arrows {
+  font-size: 12px;
+  gap: 12px;
+}
+.orca-detail {
+  border-left: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(26px, 2.6vw, 38px);
+}
+.orca-detail h2 {
+  font-size: clamp(22px, 1.9vw, 27px);
+  margin-bottom: 10px;
+}
+.orca-detail h3 {
+  font-size: 17px;
+  margin: 19px 0 7px;
+}
+.orca-detail .link {
+  margin-top: auto;
+  padding-top: 20px;
+}
+.orca-legend {
+  display: grid;
+  grid-column: 1 / -1;
+  padding: 16px 18px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--rule);
+  list-style: none;
+  gap: 8px;
+}
+.orca-legend li {
+  justify-content: center;
+  gap: 10px;
+  font-weight: 520;
+  color: var(--body);
+  font-size: 14px;
+}
+.orca-legend li > span {
+  display: grid;
+  place-items: center;
+  background: var(--orca-panel);
+  color: #d7d7dd;
+  border-radius: 8px;
+  width: 29px;
+  height: 29px;
+  flex: none;
+}
+.orca-legend b {
+  font-size: 17px;
+  line-height: 1;
+  color: #ff8c24;
+}
+.orca-rules {
+  margin: 35px 0 10px;
+}
+.orca-rules > p {
+  margin: 8px 0 18px;
+}
+.orca-rules dl {
+  margin: 0;
+  border-top: 1px solid var(--rule);
+}
+.orca-rules dl > div {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.8fr) minmax(0, 2.3fr) minmax(195px, 0.75fr);
+  align-items: center;
+  gap: 24px;
+  padding: 17px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.orca-rules dt {
+  gap: 10px;
+  font-weight: 600;
+}
+.orca-rules dt svg {
+  color: var(--accent);
+}
+.orca-rules dd {
+  margin: 0;
+  color: var(--body);
+}
+.orca-rules dd:last-child {
+  text-align: right;
+}
+
+@media (max-width: 940px) {
+  .orca-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .orca-stage {
+    padding-block: 24px 50px;
+    min-height: 258px;
+  }
+  .orca-detail {
+    border: 0;
+    border-top: 1px solid var(--rule);
+    padding: 24px;
+  }
+  .orca-detail .inspector-top {
+    margin-bottom: 12px;
+  }
+  .orca-rules dl > div {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .orca-rules dd:first-of-type {
+    grid-column: 1 / -1;
+  }
+  .orca-rules dd:last-child {
+    grid-area: 1 / 2;
+  }
+}
+@media (max-width: 680px) {
+  .orca-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1.26fr 1fr;
+    align-items: stretch;
+    margin-bottom: 13px;
+    gap: 5px;
+  }
+  .orca-tabs a {
+    flex-direction: column;
+    justify-content: flex-start;
+    text-align: center;
+    line-height: 1.24;
+    padding: 9px 4px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .orca-stage {
+    padding: 18px 16px 45px;
+  }
+  .orca-caption {
+    bottom: 13px;
+    font-size: 12px;
+  }
+  .orca-window {
+    border-radius: 14px;
+    padding: 9px;
+  }
+  .orca-strip {
+    padding-left: 2px;
+  }
+  .orca-part {
+    gap: 7px;
+    font-size: 14px;
+    min-height: 44px;
+    padding: 9px;
+  }
+  .orca-part strong {
+    font-size: 16px;
+  }
+  .orca-part small {
+    font-size: 12px;
+  }
+  .orca-exchange .orca-part {
+    font-size: 12px;
+    padding: 15px 2px;
+  }
+  .orca-exchange .orca-part strong {
+    font-size: 14px;
+  }
+  .orca-detail {
+    padding: 20px;
+    font-size: 14px;
+  }
+  .orca-detail h2 {
+    margin-bottom: 8px;
+    font-size: 21px;
+  }
+  .orca-detail h3 {
+    font-size: 16px;
+    margin-block: 15px 5px;
+  }
+  .orca-detail .link {
+    padding-top: 15px;
+  }
+  .orca-legend {
+    grid-template-columns: 1fr 1fr;
+    padding: 14px 18px;
+    gap: 10px 4px;
+  }
+  .orca-legend li {
+    gap: 7px;
+    font-size: 13px;
+    justify-content: start;
+  }
+  .orca-rules {
+    margin-top: 26px;
+    font-size: 14px;
+  }
+  .orca-rules > p {
+    margin-bottom: 14px;
+  }
+  .orca-rules dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 14px;
+  }
+  .orca-rules dt {
+    font-size: 15px;
+  }
+  .orca-rules dd:last-child {
+    grid-area: auto;
+    text-align: left;
+  }
+}
+@media (max-width: 415px) {
+  .orca-stage {
+    padding-inline: 11px;
+  }
+  .orca-chat {
+    font-size: 13px;
+    gap: 5px;
+    padding-inline: 6px;
+  }
+  .orca-chat > svg[role="img"] {
+    width: 18px;
+  }
+  .orca-exchange {
+    grid-template-columns: minmax(0, 1fr) 60px minmax(0, 1fr);
+  }
+  .orca-exchange .orca-part strong {
+    font-size: 13px;
+  }
+  .orca-arrows {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .orca-roles {
+    padding-inline: 6px;
+    grid-template-columns: auto minmax(68px, 1fr) auto;
+    gap: 6px;
+  }
+  .orca-legend {
+    padding-inline: 12px;
+  }
+  .orca-legend li {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .orca-tabs a {
+    font-size: 12px;
+  }
+}

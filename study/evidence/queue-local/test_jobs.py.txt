@@ -1,0 +1,512 @@
+"""Executable contract tests for the local job queue.
+
+Run from this directory:  python3 -B -m unittest test_jobs
+
+All tests use temporary databases only; nothing outside the temp dirs is
+touched. CLI behaviour is exercised through fresh subprocesses exactly as the
+contract describes (``python3 -B cli.py DBPATH`` with one JSON object on
+stdin).
+"""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CLI = os.path.join(HERE, "cli.py")
+
+# Sentinel so tests can send an explicit JSON null payload.
+_NO_PAYLOAD = object()
+
+
+def run_cli(db, req=None, raw=None, expect_exit=0):
+    """Run one fresh CLI process; return parsed stdout JSON."""
+    if raw is None:
+        raw = json.dumps(req).encode("utf-8")
+    proc = subprocess.run(
+        [sys.executable, "-B", CLI, db],
+        input=raw, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        cwd=HERE, timeout=120)
+    assert proc.returncode == expect_exit, proc.stderr.decode("utf-8", "replace")
+    text = proc.stdout.decode("utf-8")
+    return json.loads(text)
+
+
+def run_cli_many(db, requests):
+    """Start all processes first, then collect: true concurrent execution."""
+    payloads = [req if isinstance(req, bytes) else json.dumps(req).encode("utf-8")
+                for req in requests]
+    procs = [subprocess.Popen(
+        [sys.executable, "-B", CLI, db],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, cwd=HERE) for _ in payloads]
+    results = []
+    for proc, payload in zip(procs, payloads):
+        out, err = proc.communicate(payload)
+        assert proc.returncode == 0, err.decode("utf-8", "replace")
+        results.append(json.loads(out.decode("utf-8")))
+    return results
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        # A path with spaces on purpose.
+        self.db = os.path.join(self._tmp.name, "my queue db.sqlite3")
+
+    def cli(self, req, raw=None):
+        return run_cli(self.db, req=req, raw=raw)
+
+    def put(self, key, payload=_NO_PAYLOAD, **kw):
+        req = {"op": "put", "key": key,
+               "payload": {} if payload is _NO_PAYLOAD else payload}
+        req.update(kw)
+        return self.cli(req)
+
+    def claim(self, now, lease=10):
+        return self.cli({"op": "claim", "now": now, "lease": lease})
+
+    def counts(self, now=0):
+        return self.cli({"op": "counts", "now": now})
+
+    def assertInvalid(self, req=None, raw=None):
+        res = self.cli(req, raw=raw)
+        self.assertEqual(res, {"error": "invalid"})
+
+
+class TestPut(Base):
+    def test_create_then_duplicate_same_id_no_change(self):
+        first = self.put("alpha", {"n": 1})
+        self.assertEqual(first, {"id": 1, "created": True})
+        self.assertEqual(set(first), {"id", "created"})  # no extra fields
+        again = self.put("alpha", {"n": 999})
+        self.assertEqual(again, {"id": 1, "created": False})
+        # Duplicate changed nothing: payload still the first one.
+        job = self.claim(0)["job"]
+        self.assertEqual(job["payload"], {"n": 1})
+        self.assertEqual(set(job), {"id", "key", "payload", "attempt",
+                                    "until", "token"})
+
+    def test_ids_strictly_increase_across_creations(self):
+        ids = []
+        for i in range(5):
+            ids.append(self.put("k%d" % i)["id"])
+            if i == 2:  # an interleaved duplicate must not disturb order
+                self.put("k1")
+        self.assertEqual(ids, sorted(ids))
+        self.assertEqual(len(set(ids)), 5)
+        self.assertEqual(ids, [1, 2, 3, 4, 5])
+
+    def test_duplicate_put_keeps_original_limit_and_priority(self):
+        self.put("job", priority=5, limit=2)
+        self.put("job", priority=9, limit=7)  # ignored, first put wins
+        c = self.claim(0)["job"]
+        self.assertEqual(c["attempt"], 1)
+        # Original limit of 2 survives: two fails kill it, not seven.
+        for _ in range(2):
+            res = self.cli({"op": "fail", "id": c["id"], "token": c["token"],
+                            "now": 1, "retry_at": 1})
+            self.assertEqual(res, {"ok": True})
+            if self.counts(1)["dead"] == 0:
+                c = self.claim(1, lease=10)["job"]
+        self.assertEqual(self.counts(1), {"waiting": 0, "ready": 0,
+                                           "running": 0, "done": 0, "dead": 1})
+
+    def test_duplicate_put_after_completion_is_inert(self):
+        r = self.put("gone")
+        job = self.claim(0)["job"]
+        self.cli({"op": "finish", "id": job["id"], "token": job["token"],
+                  "now": 0})
+        again = self.put("gone")
+        self.assertEqual(again, {"id": r["id"], "created": False})
+        self.assertEqual(self.counts(0), {"waiting": 0, "ready": 0,
+                                          "running": 0, "done": 1, "dead": 0})
+
+    def test_unicode_and_nested_payload_preserved(self):
+        payload = {"ключ": "значение ✓", "list": [1, 2.5, None, True,
+                          {"вложенный": ["привет", "🌍"]}], "nil": None}
+        self.put("unicode", payload=payload)
+        job = self.claim(0)["job"]
+        self.assertEqual(job["payload"], payload)
+
+    def test_payload_may_be_any_json_value(self):
+        for payload in (None, 0, "s", [], [1], {}):
+            key = "p%s" % json.dumps(payload)
+            self.put(key, payload=payload)
+            job = self.claim(0)["job"]
+            self.assertEqual(job["payload"], payload)
+            self.assertEqual(job["key"], key)
+
+    def test_empty_key_invalid_but_whitespace_key_is_opaque(self):
+        self.assertInvalid({"op": "put", "key": "", "payload": 1})
+        r = self.put("   ")  # keys are opaque: not trimmed
+        self.assertEqual(r, {"id": 1, "created": True})
+        job = self.claim(0)["job"]
+        self.assertEqual(job["key"], "   ")
+
+    def test_put_defaults(self):
+        self.put("d")
+        self.assertEqual(self.counts(0), {"waiting": 0, "ready": 1,
+                                          "running": 0, "done": 0, "dead": 0})
+        self.assertEqual(self.claim(0)["job"]["attempt"], 1)
+
+
+class TestClaim(Base):
+    def test_order_priority_then_ready_then_id(self):
+        self.put("low", ready=0, priority=0)          # id 1
+        self.put("hi-late-ready", ready=10, priority=5)  # id 2
+        self.put("mid-ready", ready=5, priority=0)    # id 3
+        self.put("hi-early-id", ready=10, priority=5)   # id 4 (tie w/ id2)
+        order = []
+        for _ in range(4):
+            order.append(self.claim(100, lease=1000)["job"]["key"])
+        # priority desc first (ids 2, 4), then ready asc within priority
+        # (id 1 ready 0 beats id 3 ready 5).
+        self.assertEqual(order, ["hi-late-ready", "hi-early-id",
+                                 "low", "mid-ready"])
+
+    def test_future_ready_not_claimable_until_due(self):
+        self.put("later", ready=100)
+        self.assertEqual(self.claim(99), {"job": None})
+        self.assertEqual(self.counts(99), {"waiting": 1, "ready": 0,
+                                           "running": 0, "done": 0, "dead": 0})
+        self.assertIsNotNone(self.claim(100)["job"])
+
+    def test_reclaim_increments_attempt_and_rotates_token(self):
+        self.put("r")
+        first = self.claim(0, lease=10)["job"]
+        self.assertEqual(first["attempt"], 1)
+        self.assertEqual(first["until"], 10)
+        second = self.claim(10, lease=10)["job"]  # expired exactly at 10
+        self.assertEqual(second["id"], first["id"])
+        self.assertEqual(second["attempt"], 2)
+        self.assertNotEqual(second["token"], first["token"])
+        # Old token never works again.
+        self.assertEqual(
+            self.cli({"op": "finish", "id": first["id"],
+                      "token": first["token"], "now": 10}),
+            {"error": "stale"})
+        self.assertEqual(
+            self.cli({"op": "finish", "id": second["id"],
+                      "token": second["token"], "now": 10}), {"ok": True})
+
+    def test_no_double_lease_while_running(self):
+        self.put("only")
+        self.claim(0, lease=10)
+        self.assertEqual(self.claim(5, lease=10), {"job": None})
+        self.assertEqual(self.counts(5), {"waiting": 0, "ready": 0,
+                                          "running": 1, "done": 0, "dead": 0})
+
+    def test_expired_lease_requeues_with_ready_until(self):
+        self.put("q", ready=0)
+        self.claim(0, lease=10)  # until = 10
+        # Still running strictly before expiry.
+        self.assertEqual(self.counts(9)["running"], 1)
+        # Expiration is visible in counts with no claim in between, and the
+        # requeued job is due exactly at the old until (ready = 10).
+        self.assertEqual(self.counts(10), {"waiting": 0, "ready": 1,
+                                           "running": 0, "done": 0, "dead": 0})
+        job = self.claim(10, lease=10)["job"]
+        self.assertEqual(job["attempt"], 2)
+
+    def test_dead_when_attempts_spent_on_expiry(self):
+        self.put("x", limit=1)
+        self.claim(0, lease=10)
+        self.assertEqual(self.claim(10), {"job": None})  # spent -> dead
+        self.assertEqual(self.counts(10), {"waiting": 0, "ready": 0,
+                                           "running": 0, "done": 0, "dead": 1})
+
+    def test_requeued_job_beats_newer_waiting_jobs_by_ordering(self):
+        self.put("old", ready=0)
+        self.claim(0, lease=5)          # old expires at 5, ready becomes 5
+        self.put("new", ready=5, priority=0)  # id 2, same priority, ready 5
+        # At now=5 both are eligible; old has lower id and lower ready.
+        self.assertEqual(self.claim(5, lease=5)["job"]["key"], "old")
+
+
+class TestFinishFail(Base):
+    def _lease(self, now=0, lease=10, limit=3, key="j", payload=None):
+        self.put(key, payload=payload, limit=limit)
+        job = self.claim(now, lease=lease)["job"]
+        self.assertIsNotNone(job)
+        return job
+
+    def test_finish_marks_done_and_token_dies(self):
+        job = self._lease()
+        self.assertEqual(
+            self.cli({"op": "finish", "id": job["id"], "token": job["token"],
+                      "now": 5}), {"ok": True})
+        self.assertEqual(self.counts(5), {"waiting": 0, "ready": 0,
+                                          "running": 0, "done": 1, "dead": 0})
+        self.assertEqual(
+            self.cli({"op": "finish", "id": job["id"], "token": job["token"],
+                      "now": 5}), {"error": "stale"})
+
+    def test_finish_stale_without_mutation(self):
+        job = self._lease(lease=10)
+        stale_cases = [
+            {"op": "finish", "id": job["id"], "token": "wrong", "now": 1},
+            {"op": "finish", "id": job["id"], "token": job["token"],
+             "now": 10},  # now >= until
+            {"op": "finish", "id": 9999, "token": job["token"], "now": 1},
+        ]
+        for case in stale_cases:
+            self.assertEqual(self.cli(case), {"error": "stale"})
+        # Nothing changed: the lease is still intact and finishable.
+        self.assertEqual(
+            self.cli({"op": "finish", "id": job["id"],
+                      "token": job["token"], "now": 9}), {"ok": True})
+
+    def test_fail_reschedules_at_max_retry_now(self):
+        job = self._lease(lease=100)
+        self.assertEqual(
+            self.cli({"op": "fail", "id": job["id"], "token": job["token"],
+                      "now": 10, "retry_at": 50}), {"ok": True})
+        self.assertEqual(self.counts(10), {"waiting": 1, "ready": 0,
+                                           "running": 0, "done": 0, "dead": 0})
+        self.assertEqual(self.claim(49), {"job": None})
+        again = self.claim(50, lease=10)["job"]
+        self.assertEqual(again["id"], job["id"])
+        self.assertEqual(again["attempt"], 2)
+
+    def test_fail_retry_in_past_clamps_to_now(self):
+        job = self._lease(lease=100)
+        self.cli({"op": "fail", "id": job["id"], "token": job["token"],
+                  "now": 10, "retry_at": 3})
+        self.assertEqual(self.counts(10), {"waiting": 0, "ready": 1,
+                                           "running": 0, "done": 0, "dead": 0})
+        self.assertIsNotNone(self.claim(10)["job"])
+
+    def test_fail_dead_when_limit_spent(self):
+        job = self._lease(lease=100, limit=2)
+        self.cli({"op": "fail", "id": job["id"], "token": job["token"],
+                  "now": 1, "retry_at": 1})
+        again = self.claim(1, lease=100)["job"]
+        self.assertEqual(again["attempt"], 2)
+        self.assertEqual(
+            self.cli({"op": "fail", "id": again["id"],
+                      "token": again["token"], "now": 2, "retry_at": 2}),
+            {"ok": True})
+        self.assertEqual(self.counts(2), {"waiting": 0, "ready": 0,
+                                          "running": 0, "done": 0, "dead": 1})
+
+    def test_fail_stale_without_mutation(self):
+        job = self._lease(lease=10)
+        for case in (
+            {"op": "fail", "id": job["id"], "token": "nope", "now": 1,
+             "retry_at": 1},
+            {"op": "fail", "id": job["id"], "token": job["token"], "now": 10,
+             "retry_at": 1},
+            {"op": "fail", "id": 4242, "token": job["token"], "now": 1,
+             "retry_at": 1},
+        ):
+            self.assertEqual(self.cli(case), {"error": "stale"})
+        self.assertEqual(self.counts(1), {"waiting": 0, "ready": 0,
+                                          "running": 1, "done": 0, "dead": 0})
+
+    def test_expired_lease_cannot_finish_or_fail(self):
+        job = self._lease(lease=10)
+        # Lease expired at 10; another worker may have reclaimed it, but even
+        # without a reclaim the old lease must not resolve.
+        self.assertEqual(
+            self.cli({"op": "finish", "id": job["id"], "token": job["token"],
+                      "now": 10}), {"error": "stale"})
+        self.assertEqual(
+            self.cli({"op": "fail", "id": job["id"], "token": job["token"],
+                      "now": 11, "retry_at": 11}), {"error": "stale"})
+
+
+class TestCounts(Base):
+    def test_empty_database(self):
+        self.assertEqual(self.counts(0), {"waiting": 0, "ready": 0,
+                                          "running": 0, "done": 0, "dead": 0})
+
+    def test_all_buckets(self):
+        self.put("run")                                   # id 1
+        self.cli({"op": "claim", "now": 0, "lease": 50})  # id 1 running
+        self.put("due")                                   # id 2 -> ready
+        self.put("future", ready=100)                     # id 3 -> waiting
+        self.put("fin", priority=1)                       # id 4
+        j2 = self.cli({"op": "claim", "now": 0, "lease": 50})["job"]
+        self.assertEqual(j2["key"], "fin")                # highest priority
+        self.cli({"op": "finish", "id": j2["id"], "token": j2["token"],
+                  "now": 0})                              # id 4 -> done
+        self.put("kill", limit=1, priority=2)             # id 5
+        j3 = self.cli({"op": "claim", "now": 0, "lease": 5})["job"]
+        self.assertEqual(j3["key"], "kill")               # until 5
+        # At now=1 both leases are still valid.
+        self.assertEqual(self.counts(1), {"waiting": 1, "ready": 1,
+                                          "running": 2, "done": 1, "dead": 0})
+        # At now=5 the "kill" lease has expired with its only attempt spent.
+        self.assertEqual(self.counts(5), {"waiting": 1, "ready": 1,
+                                          "running": 1, "done": 1, "dead": 1})
+
+    def test_expiration_counted_without_any_claim(self):
+        self.put("boom", limit=1)
+        self.cli({"op": "claim", "now": 0, "lease": 7})
+        self.assertEqual(self.counts(6)["running"], 1)
+        self.assertEqual(self.counts(7), {"waiting": 0, "ready": 0,
+                                          "running": 0, "done": 0, "dead": 1})
+
+    def test_unknown_fields_ignored(self):
+        res = self.cli({"op": "counts", "now": 3, "junk": [1, 2],
+                        "extra": None})
+        self.assertEqual(res, {"waiting": 0, "ready": 0, "running": 0,
+                               "done": 0, "dead": 0})
+
+
+class TestValidation(Base):
+    def setUp(self):
+        super().setUp()
+        self.put("seed")  # one job so "no mutation" is observable
+
+    def assert_no_change(self):
+        self.assertEqual(self.counts(0), {"waiting": 0, "ready": 1,
+                                          "running": 0, "done": 0, "dead": 0})
+
+    def test_malformed_or_non_object_input(self):
+        for raw in (b"", b"{", b'{"op":', b"[1,2]", b'"str"', b"5",
+                    b"null", b"true", b"\xff\xfe bad utf8"):
+            self.assertInvalid(raw=raw)
+        self.assert_no_change()
+
+    def test_unknown_or_missing_op(self):
+        for req in ({"op": "nope"}, {}, {"op": 5}, {"op": None},
+                    {"op": "PUT"}):
+            self.assertInvalid(req)
+        self.assert_no_change()
+
+    def test_put_field_errors(self):
+        bad = [
+            {"op": "put", "payload": 1},                       # no key
+            {"op": "put", "key": "k"},                          # no payload
+            {"op": "put", "key": "", "payload": 1},             # empty key
+            {"op": "put", "key": 7, "payload": 1},              # key not str
+            {"op": "put", "key": "k", "payload": 1, "ready": True},
+            {"op": "put", "key": "k", "payload": 1, "ready": "0"},
+            {"op": "put", "key": "k", "payload": 1, "priority": 1.5},
+            {"op": "put", "key": "k", "payload": 1, "limit": 0},
+            {"op": "put", "key": "k", "payload": 1, "limit": -3},
+            {"op": "put", "key": "k", "payload": 1, "limit": True},
+            {"op": "put", "key": "k", "payload": 1,
+             "ready": 2 ** 31},                                 # out of range
+            {"op": "put", "key": "k", "payload": 1,
+             "priority": -(2 ** 31) - 1},
+        ]
+        for req in bad:
+            self.assertInvalid(req)
+        self.assert_no_change()
+
+    def test_claim_field_errors(self):
+        bad = [
+            {"op": "claim"},
+            {"op": "claim", "now": 0},
+            {"op": "claim", "lease": 5},
+            {"op": "claim", "now": True, "lease": 5},
+            {"op": "claim", "now": "0", "lease": 5},
+            {"op": "claim", "now": 0, "lease": 0},
+            {"op": "claim", "now": 0, "lease": -1},
+            {"op": "claim", "now": 0, "lease": 2 ** 31},
+        ]
+        for req in bad:
+            self.assertInvalid(req)
+        self.assert_no_change()
+
+    def test_finish_fail_field_errors(self):
+        bad = [
+            {"op": "finish", "token": "t", "now": 0},           # no id
+            {"op": "finish", "id": 1, "now": 0},                # no token
+            {"op": "finish", "id": 1, "token": "t"},            # no now
+            {"op": "finish", "id": 0, "token": "t", "now": 0},
+            {"op": "finish", "id": -2, "token": "t", "now": 0},
+            {"op": "finish", "id": True, "token": "t", "now": 0},
+            {"op": "finish", "id": 1, "token": "", "now": 0},
+            {"op": "finish", "id": 1, "token": 5, "now": 0},
+            {"op": "finish", "id": 1, "token": "t", "now": 2 ** 31},
+            {"op": "fail", "id": 1, "token": "t", "now": 0},    # no retry_at
+            {"op": "fail", "id": 1, "token": "t", "now": 0,
+             "retry_at": False},
+            {"op": "fail", "id": 1, "token": "t", "now": 0,
+             "retry_at": 2 ** 31},
+        ]
+        for req in bad:
+            self.assertInvalid(req)
+        self.assert_no_change()
+
+    def test_counts_field_errors(self):
+        for req in ({"op": "counts"}, {"op": "counts", "now": "0"},
+                    {"op": "counts", "now": False},
+                    {"op": "counts", "now": 2 ** 31},
+                    {"op": "counts", "now": -(2 ** 31) - 1}):
+            self.assertInvalid(req)
+        self.assert_no_change()
+
+    def test_32_bit_boundaries_are_valid(self):
+        # Calls stay in nondecreasing time order, as the contract requires.
+        self.assertEqual(self.put("neg", ready=-(2 ** 31)),
+                         {"id": 2, "created": True})
+        self.assertEqual(self.cli({"op": "counts", "now": -(2 ** 31)}),
+                         {"waiting": 1, "ready": 1, "running": 0, "done": 0,
+                          "dead": 0})  # "seed" (ready 0) not due yet
+        self.assertEqual(self.cli({"op": "counts", "now": 2 ** 31 - 1}),
+                         {"waiting": 0, "ready": 2, "running": 0, "done": 0,
+                          "dead": 0})
+
+    def test_valid_requests_succeed_after_invalid_ones(self):
+        self.assertInvalid({"op": "claim", "now": 0})
+        self.assertEqual(self.claim(0)["job"]["key"], "seed")
+
+
+class TestConcurrency(Base):
+    def test_eight_processes_first_use_puts(self):
+        reqs = [{"op": "put", "key": "k%d" % i, "payload": {"i": i}}
+                for i in range(8)]
+        results = run_cli_many(self.db, reqs)
+        ids = sorted(r["id"] for r in results)
+        self.assertTrue(all(r["created"] is True for r in results))
+        self.assertEqual(ids, list(range(1, 9)))
+        self.assertEqual(self.counts(0), {"waiting": 0, "ready": 8,
+                                          "running": 0, "done": 0, "dead": 0})
+
+    def test_eight_processes_duplicate_put_same_key(self):
+        reqs = [{"op": "put", "key": "same", "payload": 1}] * 8
+        results = run_cli_many(self.db, reqs)
+        created = [r for r in results if r["created"]]
+        self.assertEqual(len(created), 1)
+        same_id = created[0]["id"]
+        self.assertTrue(all(r == {"id": same_id, "created": False}
+                            for r in results if not r["created"]))
+
+    def test_eight_processes_claim_exactly_one_winner(self):
+        self.put("contested")
+        reqs = [{"op": "claim", "now": 0, "lease": 100} for _ in range(8)]
+        results = run_cli_many(self.db, reqs)
+        winners = [r["job"] for r in results if r["job"] is not None]
+        self.assertEqual(len(winners), 1)
+        self.assertEqual(winners[0]["key"], "contested")
+        self.assertEqual(winners[0]["attempt"], 1)
+        self.assertEqual(self.counts(0), {"waiting": 0, "ready": 0,
+                                          "running": 1, "done": 0, "dead": 0})
+
+    def test_concurrent_finish_and_fail_single_lease(self):
+        self.put("one", limit=1)
+        job = self.claim(0, lease=100)["job"]
+        reqs = [
+            {"op": "finish", "id": job["id"], "token": job["token"],
+             "now": 1},
+            {"op": "fail", "id": job["id"], "token": job["token"], "now": 1,
+             "retry_at": 1},
+        ] * 4
+        results = run_cli_many(self.db, reqs)
+        oks = sum(1 for r in results if r == {"ok": True})
+        self.assertEqual(oks, 1)  # only the first resolver wins
+        self.assertEqual(sum(1 for r in results if r == {"error": "stale"}),
+                         7)
+
+
+if __name__ == "__main__":
+    unittest.main()

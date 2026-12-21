@@ -1,0 +1,117 @@
+import json
+import sys
+
+from store import Store
+
+
+_MIN_INT = -(2 ** 31)
+_MAX_INT = 2 ** 31 - 1
+
+
+def _integer(value, positive=False):
+    return (
+        type(value) is int
+        and _MIN_INT <= value <= _MAX_INT
+        and (not positive or value > 0)
+    )
+
+
+def _nonempty_string(value):
+    return isinstance(value, str) and value != ""
+
+
+def _reject_constant(value):
+    raise ValueError("non-finite number")
+
+
+def _validate(request):
+    if not isinstance(request, dict) or not isinstance(request.get("op"), str):
+        return None
+    op = request["op"]
+    if op == "put":
+        if "key" not in request or "payload" not in request:
+            return None
+        key = request["key"]
+        if not _nonempty_string(key):
+            return None
+        try:
+            key.encode("utf-8")
+            json.dumps(request["payload"], allow_nan=False)
+        except (UnicodeEncodeError, ValueError, TypeError):
+            return None
+        ready = request.get("ready", 0)
+        priority = request.get("priority", 0)
+        limit = request.get("limit", 3)
+        if not _integer(ready) or not _integer(priority):
+            return None
+        if not _integer(limit, positive=True):
+            return None
+        return (op, key, request["payload"], ready, priority, limit)
+    if op == "claim":
+        now = request.get("now")
+        lease = request.get("lease")
+        if not _integer(now) or not _integer(lease, positive=True):
+            return None
+        return (op, now, lease)
+    if op == "finish":
+        job_id = request.get("id")
+        token = request.get("token")
+        now = request.get("now")
+        if not _integer(job_id, positive=True):
+            return None
+        if not _nonempty_string(token) or not _integer(now):
+            return None
+        return (op, job_id, token, now)
+    if op == "fail":
+        job_id = request.get("id")
+        token = request.get("token")
+        now = request.get("now")
+        retry_at = request.get("retry_at")
+        if not _integer(job_id, positive=True):
+            return None
+        if not _nonempty_string(token) or not _integer(now):
+            return None
+        if not _integer(retry_at):
+            return None
+        return (op, job_id, token, now, retry_at)
+    if op == "counts":
+        now = request.get("now")
+        if not _integer(now):
+            return None
+        return (op, now)
+    return None
+
+
+def main():
+    if len(sys.argv) != 2:
+        response = {"error": "invalid"}
+    else:
+        try:
+            raw = sys.stdin.buffer.read().decode("utf-8")
+            request = json.loads(raw, parse_constant=_reject_constant)
+            arguments = _validate(request)
+        except (UnicodeDecodeError, ValueError, TypeError, json.JSONDecodeError):
+            arguments = None
+        if arguments is None:
+            response = {"error": "invalid"}
+        else:
+            store = Store(sys.argv[1])
+            op = arguments[0]
+            if op == "put":
+                response = store.put(*arguments[1:])
+            elif op == "claim":
+                response = store.claim(*arguments[1:])
+            elif op == "finish":
+                response = store.finish(*arguments[1:])
+            elif op == "fail":
+                response = store.fail(*arguments[1:])
+            else:
+                response = store.counts(*arguments[1:])
+    sys.stdout.write(
+        json.dumps(response, ensure_ascii=True, separators=(",", ":")) + "\n"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

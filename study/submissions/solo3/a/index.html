@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Дежурная смена · Инциденты</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="model.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header><span class="mark" aria-hidden="true"></span>Дежурная смена <span class="local">Офлайн</span></header>
+  <main>
+    <section class="source" aria-labelledby="source-title">
+      <h2 id="source-title">Импорт снимка</h2>
+      <label for="draft">Вставьте по одному объекту JSON на строку</label>
+      <textarea id="draft" rows="9" spellcheck="false" placeholder="Данные снимка"></textarea>
+      <p>Снимок заменит весь список. Пустое поле очистит его.</p>
+      <button id="apply">Применить снимок</button>
+      <div class="result"><span id="notice-label"></span> <span id="notice" role="status"></span></div>
+      <p id="storage" role="status"></p>
+    </section>
+    <section class="board" aria-labelledby="heading">
+      <div class="heading"><h1 id="heading">Инциденты</h1>
+        <button id="undo" disabled>↶ Отменить отметку</button>
+      </div>
+      <div class="counts"><strong id="summary" aria-live="polite">0/0/0</strong>
+        <span>Видно / Всего / Без отметки</span>
+      </div>
+      <div class="filters">
+        <label>Поиск<input type="search" id="search" placeholder="Название или ID"></label>
+        <label>Уровень<select id="level">
+          <option value="0">Все</option><option value="1">1</option>
+          <option value="2">2</option><option value="3">3</option>
+        </select></label>
+        <label class="check"><input id="open" type="checkbox">Только без отметки</label>
+      </div>
+      <ul id="list"></ul>
+      <p id="empty"></p>
+    </section>
+  </main>
+</body>
+</html>

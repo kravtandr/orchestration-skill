@@ -1,0 +1,268 @@
+"""Accept an integrated Orca child from its parent. Never infer ownership from a pathname."""
+
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+
+from runtime import orca, git, require, coordinator
+from settings import digest
+
+
+def record_path(dispatch):
+    require(re.fullmatch(r"ctx_[a-zA-Z0-9_-]+", dispatch), "Нужен dispatchId из квитанции Orca")
+    return Path(git("rev-parse", "--absolute-git-dir")) / "adaptive-children" / (dispatch + ".json")
+
+
+def register(parent, receipt, base, targets, inputs, agent):
+    require(receipt["state"] == "ready" and receipt["agent"] == agent, "Старт не подтверждён")
+    path = record_path(receipt["dispatchId"])
+    child = orca("worktree", "show", "--worktree", "id:" + receipt["workspace"])["worktree"]
+    record = dict(
+        agent=agent,
+        owner=digest(coordinator()),
+        inputs=inputs,
+        dispatch=receipt["dispatchId"],
+        task=receipt["taskId"],
+        run=receipt["runId"],
+        parent=parent["identity"]["key"],
+        workspace=receipt["workspace"],
+        identity=child["identity"]["key"],
+        branch=child["branch"],
+        base=base,
+        targets=[str(Path(t)) for t in targets],
+    )
+    # The pre-start parent snapshot cannot include the new child yet.
+    validate_tree(record, orca("worktree", "current")["worktree"], child)
+    path.parent.mkdir(mode=0o700, exist_ok=True)
+    with path.open("x", encoding="utf-8") as f:
+        json.dump(record, f)
+
+
+def validate_tree(record, parent, child):
+    line = child["lineage"]
+    root = Path(child["path"])
+    require(
+        parent["identity"]["key"] == record["parent"]
+        and Path(parent["path"]).resolve() == Path.cwd()
+        and child["identity"]["key"] == record["identity"]
+        and child["id"] == record["workspace"]
+        and child["id"] in parent["childWorktreeIds"]
+        and not child["isMainWorktree"]
+        and line["origin"] == "orchestration"
+        and line["parentWorktreeId"] == parent["id"]
+        and line["parentWorktreeInstanceId"] == parent["instanceId"]
+        and line["worktreeInstanceId"] == child["instanceId"]
+        and line["taskId"] == record["task"]
+        and line["orchestrationRunId"] == record["run"]
+        and not child["childWorktreeIds"]
+        and not child.get("isPinned")
+        and root.is_absolute()
+        and root.resolve() == root
+        and root != Path.cwd()
+        and root not in Path.cwd().parents
+        and Path.cwd() not in root.parents,
+        "Нет подтверждения отдельного прямого дочернего дерева этого задания",
+    )
+    require(git("rev-parse", "HEAD") == record["base"], "Parent HEAD changed. Review manually.")
+    require(
+        child["branch"] == record["branch"]
+        and child["branch"].startswith("refs/heads/")
+        and git("-C", root, "symbolic-ref", "HEAD") == record["branch"]
+        and git("-C", root, "rev-parse", "HEAD") == record["base"]
+        and Path(git("-C", root, "rev-parse", "--show-toplevel")).resolve() == root
+        and os.path.samefile(
+            git("rev-parse", "--git-common-dir"),
+            git("-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir"),
+        ),
+        "Не совпадает репозиторий, ветка или базовый коммит",
+    )
+    meta = Path(git("-C", root, "rev-parse", "--absolute-git-dir"))
+    require(
+        not any(
+            (meta / name).exists()
+            for name in (
+                "locked",
+                "index.lock",
+                "MERGE_HEAD",
+                "CHERRY_PICK_HEAD",
+                "REVERT_HEAD",
+                "rebase-merge",
+                "rebase-apply",
+                "sequencer",
+                "BISECT_START",
+            )
+        ),
+        "Дерево заблокировано или есть незавершённая операция Git",
+    )
+    return root
+
+
+def snapshot(path):
+    require(path.resolve() == path and not path.is_symlink(), f"Небезопасный путь {path}")
+    if not path.exists():
+        return None
+    info = path.stat()
+    require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1, f"Нужен обычный файл {path}")
+    return path.read_bytes(), stat.S_IMODE(info.st_mode)
+
+
+def changes(root):
+    def run(*args):
+        return git("-C", root, *args)
+
+    require(not run("diff", "--cached", "--name-only", "-z", "HEAD"), "Есть изменения в индексе воркера")
+    require(
+        not any(row and not row.startswith("H ") for row in run("ls-files", "-v", "-z").split("\0")),
+        "Есть скрытые или конфликтующие записи в индексе",
+    )
+    tracked = set(
+        filter(
+            None,
+            run(
+                "diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", "--ignore-submodules=none"
+            ).split("\0"),
+        )
+    )
+    # No --exclude-standard here. Even ignored outputs such as dist/ can contain the only copy.
+    other = set(filter(None, run("ls-files", "--others", "-z").split("\0")))
+    return tracked, other
+
+
+def integrated(root, record):
+    tracked, other = changes(root)
+    extra = (tracked | other) - set(record["targets"])
+    require(not extra, f"Есть посторонние файлы ({len(extra)}), например {sorted(extra)[:3]}")
+    require(tracked or other, "Нет изменений для приёмки")
+    files = {}
+    for name in tracked | other:
+        item = snapshot(root / name)
+        require(item == snapshot(Path.cwd() / name), f"Изменения перенесены не полностью: {name}")
+        files[name] = item
+    require(
+        not git("diff", "--cached", "--name-only", "-z", "HEAD", "--", *record["targets"]),
+        "Parent index changed",
+    )
+    for name in set(record["inputs"] + record["targets"]) - set(files):
+        require(not git("status", "--porcelain", "--ignored", "--", name), "Changed input: " + name)
+    return tracked, files
+
+
+def inspect(record, released=False):
+    selector = "identity:" + record["identity"]
+    parent = orca("worktree", "current")["worktree"]
+    child = orca("worktree", "show", "--worktree", selector)["worktree"]
+    root = validate_tree(record, parent, child)
+    status = orca("orchestration", "worker-show", "--dispatch", record["dispatch"], "--full")
+    worker, resource = status["worker"], status["terminalResource"]
+    start = worker["startOptions"]
+    require(
+        worker["dispatchId"] == record["dispatch"]
+        and worker["state"] == "succeeded"
+        and worker["stage"] == "settled"
+        and worker["worktreeId"] == child["id"]
+        and status["dispatch"]["taskId"] == record["task"]
+        and not status["handedOnTo"]
+        and (
+            worker["setupState"] in ("succeeded", "skipped")
+            or (worker["setupState"] == "not_configured" and start.get("setup") == "skip")
+        )
+        and start["agent"] == record["agent"]
+        and start["worktree"] == "new-child"
+        and start["baseBranch"] == record["base"]
+        and status["projection"]["liveness"]["verdict"] in ("live", "exited")
+        and resource["ownerDispatchId"] == record["dispatch"]
+        and resource["releaseState"] in ("retained", "released"),
+        "Завершение воркера или принадлежность дерева не подтверждены",
+    )
+    agents = orca("agent", "list", "--worktree", selector)
+    terminals = orca("terminal", "list", "--worktree", selector)
+    setup = {
+        x["id"] for x in worker["effects"] if x.get("role") == "setup" and x.get("action") == "created"
+    }
+    require(
+        not agents.get("truncated")
+        and not terminals.get("truncated")
+        and all(
+            a["state"] == "done"
+            and "structured:" + a["orcaSessionId"] == resource["endpointIncarnation"]
+            for a in agents["agents"]
+        )
+        and all(t["handle"] in setup for t in terminals["terminals"]),
+        "В дереве остались другие сессии или активная работа",
+    )
+    if released:
+        require(
+            resource["releaseState"] == "released"
+            and not terminals["terminals"]
+            and not agents["agents"]
+            and status["projection"]["liveness"]["verdict"] == "exited",
+            "Orca ещё не освободила сессии воркера, дерево сохранено",
+        )
+    return root, integrated(root, record)
+
+
+def remove(root, record, verified):
+    # Retire only exact, verified copies so Orca can use its normal clean-tree checks.
+    tracked, files = verified
+    require(inspect(record, released=True) == (root, verified), "После проверки файлы изменились")
+    try:
+        if tracked:
+            require(all(snapshot(root / n) == files[n] for n in tracked), "Child changed")
+            git("-C", root, "restore", "--worktree", "--", *sorted(tracked))
+        for name in files.keys() - tracked:
+            require(snapshot(root / name) == files[name], f"Файл изменился: {name}")
+            (root / name).unlink()
+        require(not any(changes(root)), "В дереве появились новые изменения")
+        require(
+            all(snapshot(Path.cwd() / name) == item for name, item in files.items()),
+            "После проверки изменились файлы родителя",
+        )
+        result = orca("worktree", "rm", "--worktree", "identity:" + record["identity"], timeout=None)
+        require(
+            not root.exists()
+            and "worktree " + str(root) not in git("worktree", "list", "--porcelain", "-z").split("\0"),
+            "Удаление дерева не подтверждено",
+        )
+        return result
+    finally:
+        # Restore verified copies on refusal. Never overwrite a concurrent edit.
+        if (
+            root.resolve() == root
+            and (root / ".git").is_file()
+            and git("-C", root, "rev-parse", "HEAD") == record["base"]
+            and git("-C", root, "symbolic-ref", "HEAD") == record["branch"]
+        ):
+            dirty, _ = changes(root)
+            for name, item in files.items():
+                path = root / name
+                if name in dirty or (snapshot(path) is not None and name not in tracked):
+                    continue
+                if item is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    path.write_bytes(item[0])
+                    path.chmod(item[1])
+
+
+def accept(dispatch, check, dry=False):
+    require(coordinator(), "Run inside Orca")
+    path = record_path(dispatch)
+    require(path.is_file() and not path.is_symlink(), "No owned child receipt")
+    record = json.loads(path.read_text())
+    require(
+        record["dispatch"] == dispatch and record["owner"] == digest(coordinator()), "Foreign receipt"
+    )
+    root, verified = inspect(record)
+    if dry:
+        return dict(eligible=True, path=str(root), targets=sorted(verified[1]))
+    require(check and subprocess.run(check).returncode == 0, "Parent check failed, child retained")
+    require(inspect(record) == (root, verified), "Changed during check")
+    orca("orchestration", "worker-release", "--dispatch", dispatch, timeout=None)
+    result = remove(root, record, verified)
+    path.unlink()
+    return dict(
+        removed=True, path=str(root), branch=record["branch"], branch_deleted=result.get("branchDeleted")
+    )

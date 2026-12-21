@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Диспетчер инцидентов</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Диспетчер инцидентов</h1>
+      <p class="subtitle">Оффлайн-триаж: вставьте снимок событий, фильтруйте и подтвержайте инциденты.</p>
+    </header>
+
+    <main>
+      <section class="card" aria-labelledby="import-heading">
+        <h2 id="import-heading">Импорт снимка</h2>
+        <label class="field-label" for="draft">Снимок событий (по одному JSON-объекту в строке):</label>
+        <textarea id="draft" rows="7" spellcheck="false"
+          placeholder="Вставьте сюда снимок событий (по одному JSON в строке)"></textarea>
+        <div class="row-actions">
+          <button id="apply" type="button">Применить</button>
+        </div>
+        <p id="notice" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="card" aria-labelledby="filters-heading">
+        <h2 id="filters-heading">Фильтры</h2>
+        <div class="filters">
+          <div class="field">
+            <label class="field-label" for="search">Поиск по заголовку или id</label>
+            <input id="search" type="search" autocomplete="off" placeholder="Поиск по заголовку или id">
+          </div>
+          <div class="field">
+            <label class="field-label" for="level">Уровень</label>
+            <select id="level">
+              <option value="0">Все уровни</option>
+              <option value="1">Уровень 1 — низкий</option>
+              <option value="2">Уровень 2 — средний</option>
+              <option value="3">Уровень 3 — высокий</option>
+            </select>
+          </div>
+          <div class="field field-check">
+            <input id="open" type="checkbox">
+            <label for="open">Только неподтверждённые</label>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="list-heading">
+        <div class="list-header">
+          <h2 id="list-heading">Инциденты</h2>
+          <button id="undo" type="button" disabled>Отменить</button>
+        </div>
+        <ul id="list"></ul>
+        <p id="empty" class="empty" hidden></p>
+      </section>
+    </main>
+
+    <footer class="status-bar">
+      <p class="counters">
+        <span class="counters-caption" id="counters-caption">Видимо / всего / не подтверждено</span>
+        <span id="summary">0/0/0</span>
+      </p>
+    </footer>
+  </div>
+
+  <script src="model.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Дежурная смена — Инциденты</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="model.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+      <rect width="34" height="34" rx="9" fill="#a4ecd1"/>
+      <path d="M5 18h6l4-10 5 18 3-8h6" fill="none" stroke="#113c38" stroke-width="2.5" stroke-linejoin="round"/>
+    </svg>
+    Дежурная смена <span>Офлайн</span>
+  </div></header>
+  <main class="wrap">
+    <h1>Инциденты</h1>
+    <div class="layout">
+      <section class="panel import">
+        <h2><label for="draft">Снимок событий</label></h2>
+        <p id="hint">Вставьте по одному объекту JSON на строку. Новый снимок заменит текущий список.</p>
+        <textarea id="draft" rows="10" spellcheck="false" autocomplete="off" aria-describedby="hint" placeholder="Вставьте JSONL"></textarea>
+        <button id="apply">Применить снимок</button>
+        <p id="notice" role="status"></p>
+        <p id="storage" role="status"></p>
+      </section>
+      <section class="panel queue" aria-label="Список инцидентов">
+        <div class="stats">
+          <div><strong id="summary" aria-live="polite" aria-describedby="legend">0/0/0</strong>
+          <div id="legend">Показано / Всего / Без отметки</div></div>
+          <button id="undo" disabled>↶ Отменить отметку</button>
+        </div>
+        <div class="filters">
+          <label>Поиск<input id="search" type="search" placeholder="Название или ID" autocomplete="off"></label>
+          <label>Уровень<select id="level">
+            <option value="0">Все</option><option value="1">1</option>
+            <option value="2">2</option><option value="3">3</option>
+          </select></label>
+          <label class="check"><input type="checkbox" id="open"> Только без отметки</label>
+        </div>
+        <ul id="list"></ul>
+        <p id="empty">Список пуст. Примените снимок событий.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,268 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+
+
+class QueueTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.db = os.path.join(self.temporary.name, "queue with spaces.sqlite")
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def raw(self, data, db=None):
+        completed = subprocess.run(
+            [sys.executable, "-B", "cli.py", db or self.db],
+            input=data,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            cwd=ROOT,
+            timeout=30,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(completed.stderr, b"")
+        text = completed.stdout.decode("utf-8")
+        self.assertTrue(text.endswith("\n"))
+        self.assertEqual(text.count("\n"), 1)
+        return json.loads(text)
+
+    def call(self, request, db=None):
+        return self.raw(json.dumps(request).encode("utf-8"), db=db)
+
+    def put(self, key, **fields):
+        request = {"op": "put", "key": key, "payload": fields.pop("payload", key)}
+        request.update(fields)
+        return self.call(request)
+
+    def test_put_is_persistent_idempotent_and_preserves_unicode(self):
+        payload = {"text": "héllo 世界 🚀", "nested": [1, True, None, {"x": "y"}]}
+        first = self.call({
+            "op": "put", "key": " ключ ", "payload": payload,
+            "ready": 7, "priority": -2, "limit": 2, "ignored": "value",
+        })
+        self.assertEqual(first, {"id": 1, "created": True})
+        self.assertEqual(
+            self.put(" ключ ", payload={"replacement": True}, ready=0, limit=1),
+            {"id": 1, "created": False},
+        )
+        self.assertEqual(self.put("ключ"), {"id": 2, "created": True})
+        self.assertEqual(
+            self.call({"op": "counts", "now": 0}),
+            {"waiting": 1, "ready": 1, "running": 0, "done": 0, "dead": 0},
+        )
+        claimed = self.call({"op": "claim", "now": 7, "lease": 5})["job"]
+        self.assertEqual(claimed["id"], 2)
+        self.assertEqual(
+            self.call({"op": "finish", "id": 2, "token": claimed["token"], "now": 7}),
+            {"ok": True},
+        )
+        claimed = self.call({"op": "claim", "now": 7, "lease": 5})["job"]
+        self.assertEqual(claimed["payload"], payload)
+        self.assertEqual(claimed["attempt"], 1)
+        self.assertEqual(claimed["until"], 12)
+        self.assertIsInstance(claimed["token"], str)
+        self.assertNotEqual(claimed["token"], "")
+
+    def test_claim_order_is_priority_ready_then_id(self):
+        self.put("low", priority=0, ready=0)
+        self.put("later", priority=5, ready=5)
+        self.put("early-a", priority=5, ready=-1)
+        self.put("early-b", priority=5, ready=-1)
+        ids = []
+        for _ in range(4):
+            claimed = self.call({"op": "claim", "now": 5, "lease": 100})["job"]
+            ids.append(claimed["id"])
+        self.assertEqual(ids, [3, 4, 2, 1])
+        self.assertEqual(self.call({"op": "claim", "now": 5, "lease": 1}), {"job": None})
+
+    def test_claim_does_not_double_lease_and_finish_requires_current_token(self):
+        created = self.put("job", limit=2)
+        job_id = created["id"]
+        first = self.call({"op": "claim", "now": 2, "lease": 5})["job"]
+        self.assertEqual(self.call({"op": "claim", "now": 3, "lease": 5}), {"job": None})
+        stale = {"op": "finish", "id": job_id, "token": "wrong", "now": 3}
+        self.assertEqual(self.call(stale), {"error": "stale"})
+        self.assertEqual(
+            self.call({"op": "finish", "id": 999, "token": "wrong", "now": 3}),
+            {"error": "stale"},
+        )
+        self.assertEqual(
+            self.call({"op": "finish", "id": job_id, "token": first["token"], "now": 7}),
+            {"error": "stale"},
+        )
+        second = self.call({"op": "claim", "now": 7, "lease": 5})["job"]
+        self.assertEqual(second["attempt"], 2)
+        self.assertNotEqual(second["token"], first["token"])
+        self.assertEqual(
+            self.call({"op": "finish", "id": job_id, "token": first["token"], "now": 8}),
+            {"error": "stale"},
+        )
+        self.assertEqual(
+            self.call({"op": "finish", "id": job_id, "token": second["token"], "now": 8}),
+            {"ok": True},
+        )
+        self.assertEqual(
+            self.put("job", payload="changed"), {"id": job_id, "created": False}
+        )
+        self.assertEqual(
+            self.call({"op": "counts", "now": 8}),
+            {"waiting": 0, "ready": 0, "running": 0, "done": 1, "dead": 0},
+        )
+
+    def test_counts_expire_without_claim_and_reclaim_uses_old_until_as_ready(self):
+        self.put("a", limit=3)
+        self.put("b", limit=3)
+        a = self.call({"op": "claim", "now": 0, "lease": 10})["job"]
+        b = self.call({"op": "claim", "now": 0, "lease": 5})["job"]
+        self.assertEqual((a["id"], b["id"]), (1, 2))
+        self.assertEqual(
+            self.call({"op": "counts", "now": 4}),
+            {"waiting": 0, "ready": 0, "running": 2, "done": 0, "dead": 0},
+        )
+        self.assertEqual(
+            self.call({"op": "counts", "now": 5}),
+            {"waiting": 0, "ready": 1, "running": 1, "done": 0, "dead": 0},
+        )
+        reclaimed = self.call({"op": "claim", "now": 10, "lease": 10})["job"]
+        self.assertEqual(reclaimed["id"], 2)
+        self.assertEqual(reclaimed["attempt"], 2)
+
+    def test_expiration_makes_job_dead_when_attempts_are_spent(self):
+        self.put("once", limit=1)
+        job = self.call({"op": "claim", "now": 0, "lease": 3})["job"]
+        self.assertEqual(
+            self.call({"op": "counts", "now": 3}),
+            {"waiting": 0, "ready": 0, "running": 0, "done": 0, "dead": 1},
+        )
+        self.assertEqual(self.call({"op": "claim", "now": 3, "lease": 3}), {"job": None})
+        self.assertEqual(
+            self.call({"op": "finish", "id": job["id"], "token": job["token"], "now": 3}),
+            {"error": "stale"},
+        )
+
+    def test_fail_reschedules_at_max_and_invalidates_token(self):
+        self.put("retry", limit=2)
+        job = self.call({"op": "claim", "now": 0, "lease": 10})["job"]
+        self.assertEqual(
+            self.call({
+                "op": "fail", "id": job["id"], "token": job["token"],
+                "now": 2, "retry_at": 1,
+            }),
+            {"ok": True},
+        )
+        self.assertEqual(
+            self.call({
+                "op": "fail", "id": job["id"], "token": job["token"],
+                "now": 2, "retry_at": 1,
+            }),
+            {"error": "stale"},
+        )
+        retry = self.call({"op": "claim", "now": 2, "lease": 10})["job"]
+        self.assertEqual(retry["attempt"], 2)
+        self.assertEqual(
+            self.call({
+                "op": "fail", "id": job["id"], "token": retry["token"],
+                "now": 3, "retry_at": 20,
+            }),
+            {"ok": True},
+        )
+        self.assertEqual(
+            self.call({"op": "counts", "now": 3}),
+            {"waiting": 0, "ready": 0, "running": 0, "done": 0, "dead": 1},
+        )
+
+    def test_fail_can_reschedule_in_future(self):
+        self.put("later", limit=2)
+        job = self.call({"op": "claim", "now": 0, "lease": 10})["job"]
+        self.assertEqual(
+            self.call({
+                "op": "fail", "id": job["id"], "token": job["token"],
+                "now": 1, "retry_at": 10,
+            }),
+            {"ok": True},
+        )
+        self.assertEqual(
+            self.call({"op": "counts", "now": 9}),
+            {"waiting": 1, "ready": 0, "running": 0, "done": 0, "dead": 0},
+        )
+        self.assertEqual(self.call({"op": "claim", "now": 9, "lease": 1}), {"job": None})
+        self.assertEqual(
+            self.call({"op": "claim", "now": 10, "lease": 1})["job"]["attempt"], 2
+        )
+
+    def test_invalid_requests_do_not_change_data(self):
+        invalid = [
+            {"op": "unknown"},
+            {"op": "put", "key": "x"},
+            {"op": "put", "key": "", "payload": None},
+            {"op": "put", "key": "x", "payload": None, "ready": True},
+            {"op": "put", "key": "x", "payload": None, "priority": 2 ** 31},
+            {"op": "put", "key": "x", "payload": None, "limit": 0},
+            {"op": "put", "key": "x", "payload": None, "limit": False},
+            {"op": "claim", "now": 0, "lease": 0},
+            {"op": "claim", "now": False, "lease": 1},
+            {"op": "claim", "now": 2 ** 31, "lease": 1},
+            {"op": "finish", "id": 0, "token": "x", "now": 0},
+            {"op": "finish", "id": True, "token": "x", "now": 0},
+            {"op": "finish", "id": 1, "token": "", "now": 0},
+            {"op": "fail", "id": 1, "token": "x", "now": 0},
+            {"op": "fail", "id": 1, "token": "x", "now": 0, "retry_at": False},
+            {"op": "counts", "now": 1.5},
+        ]
+        for request in invalid:
+            with self.subTest(request=request):
+                self.assertEqual(self.call(request), {"error": "invalid"})
+        for data in [b"{", b"[]", b"null", b"{} {}", b"\xff", b'{"op":NaN}']:
+            with self.subTest(data=data):
+                self.assertEqual(self.raw(data), {"error": "invalid"})
+        self.assertFalse(os.path.exists(self.db))
+
+    def test_unknown_fields_are_ignored(self):
+        self.assertEqual(
+            self.call({"op": "put", "key": "x", "payload": 1, "extra": object.__name__}),
+            {"id": 1, "created": True},
+        )
+        job = self.call({"op": "claim", "now": 0, "lease": 2, "extra": []})["job"]
+        self.assertEqual(
+            self.call({
+                "op": "finish", "id": job["id"], "token": job["token"],
+                "now": 0, "extra": {"anything": True},
+            }),
+            {"ok": True},
+        )
+
+    def test_concurrent_first_use_and_duplicate_puts(self):
+        def create(index):
+            return self.call({
+                "op": "put", "key": "key-{}".format(index),
+                "payload": {"index": index}, "priority": index,
+            })
+
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            created = list(executor.map(create, range(8)))
+        self.assertTrue(all(item["created"] for item in created))
+        self.assertEqual(len({item["id"] for item in created}), 8)
+
+        def duplicate(_):
+            return self.put("same", payload={"winner": True})
+
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            duplicates = list(executor.map(duplicate, range(8)))
+        self.assertEqual(sum(item["created"] for item in duplicates), 1)
+        self.assertEqual(len({item["id"] for item in duplicates}), 1)
+        self.assertEqual(
+            self.call({"op": "counts", "now": 0}),
+            {"waiting": 0, "ready": 9, "running": 0, "done": 0, "dead": 0},
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

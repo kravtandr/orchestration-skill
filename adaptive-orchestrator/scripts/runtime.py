@@ -1,4 +1,5 @@
 """Local Orca JSON protocol. Never replay a mutation or persist raw CLI output."""
+
 import json
 import os
 from pathlib import Path
@@ -35,13 +36,16 @@ def orca(*args, timeout=20):
     except ValueError:
         raise ValueError("Invalid Orca response for " + " ".join(args[:2])) from None
     if result.returncode or not data.get("ok"):
-        raise ValueError(" ".join(args[:2]) + ": " + str((data.get("error") or {}).get("code", "failed")))
+        raise ValueError(
+            " ".join(args[:2]) + ": " + str((data.get("error") or {}).get("code", "failed"))
+        )
     return data["result"]
 
 
 def git(*args):
-    p = subprocess.run(["git", "--no-optional-locks", "--literal-pathspecs", *args],
-                       text=True, capture_output=True)
+    p = subprocess.run(
+        ["git", "--no-optional-locks", "--literal-pathspecs", *args], text=True, capture_output=True
+    )
     if p.returncode:
         raise ValueError("Git operation failed: " + " ".join(str(a) for a in args[:3]))
     return p.stdout.rstrip("\n")

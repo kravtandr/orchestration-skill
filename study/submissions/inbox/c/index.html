@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Триаж инцидентов</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <p class="eyebrow">Локальная работа · без сети</p>
+      <h1>Триаж инцидентов</h1>
+      <p class="intro">Импортируйте снимок, найдите важное и отметьте обработанные инциденты.</p>
+    </header>
+
+    <section class="panel import-panel" aria-labelledby="import-title">
+      <div class="section-heading">
+        <h2 id="import-title">Снимок JSON Lines</h2>
+        <p>По одному событию на строку</p>
+      </div>
+      <label for="draft">Данные снимка</label>
+      <textarea id="draft" name="draft" rows="8" spellcheck="false" placeholder="Вставьте данные снимка"></textarea>
+      <div class="import-actions">
+        <button id="apply" type="button">Применить снимок</button>
+        <p id="notice" role="status" aria-live="polite" aria-atomic="true">Данные пока не загружены.</p>
+      </div>
+    </section>
+
+    <section class="panel filters" aria-labelledby="filters-title">
+      <h2 id="filters-title">Фильтры</h2>
+      <div class="filter-grid">
+        <div class="field search-field">
+          <label for="search">Поиск по названию или ID</label>
+          <input id="search" name="search" type="search" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="level">Уровень</label>
+          <select id="level" name="level">
+            <option value="0">Все уровни</option>
+            <option value="1">Уровень 1</option>
+            <option value="2">Уровень 2</option>
+            <option value="3">Уровень 3</option>
+          </select>
+        </div>
+        <div class="field checkbox-field">
+          <input id="open" name="open" type="checkbox">
+          <label for="open">Только неподтверждённые</label>
+        </div>
+      </div>
+    </section>
+
+    <section class="results" aria-labelledby="results-title">
+      <div class="results-header">
+        <div>
+          <h2 id="results-title">Инциденты</h2>
+          <div class="summary-labels" aria-hidden="true">
+            <span>Видимо</span>
+            <span>Всего</span>
+            <span>Неподтверждено</span>
+          </div>
+          <output id="summary" aria-label="Видимо, всего, неподтверждено">0/0/0</output>
+        </div>
+        <button id="undo" class="secondary" type="button" disabled>Отменить отметку</button>
+      </div>
+      <p id="empty" class="empty">Инциденты не загружены. Вставьте снимок и нажмите «Применить».</p>
+      <ul id="list" aria-label="Список инцидентов"></ul>
+    </section>
+  </main>
+
+  <script src="model.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

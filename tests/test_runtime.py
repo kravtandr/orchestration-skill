@@ -11,7 +11,10 @@ import runtime
 class RuntimeTest(unittest.TestCase):
     def test_environment(self):
         with patch.dict(os.environ, {"ORCA_CLI_COMMAND": "/path with spaces/orca"}):
-            self.assertEqual(runtime.command("account", "list"), ["/path with spaces/orca", "account", "list", "--json"])
+            self.assertEqual(
+                runtime.command("account", "list"),
+                ["/path with spaces/orca", "account", "list", "--json"],
+            )
             self.assertIn("--environment", runtime.command("agent", "installed"))
 
     def test_no_secrets(self):

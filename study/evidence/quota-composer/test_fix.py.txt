@@ -1,0 +1,449 @@
+"""Regression tests for conservative quota routing in discovery."""
+
+import sqlite3
+import time
+import unittest
+
+import discovery
+
+
+def make_db():
+    db = sqlite3.connect(":memory:")
+    db.execute(
+        "CREATE TABLE windows (pool TEXT, reset REAL, ts REAL, used REAL, PRIMARY KEY(pool, reset, ts))"
+    )
+    return db
+
+
+def base_conf(**overrides):
+    conf = {
+        "max_age_s": 900,
+        "reserve_pct": {"cursor": 5, "codex": 12},
+        "allow_metered": False,
+        "allow_unverified": False,
+        "local_only": False,
+        "excluded_agents": [],
+        "worker_blocks": {},
+        "routes": {
+            "cursor": {
+                "provider": "cursor",
+                "billing": "subscription",
+                "pool": "Cursor Models",
+                "included": ["composer-2.5"],
+            },
+            "codex": {"provider": "codex", "billing": "subscription"},
+        },
+    }
+    conf.update(overrides)
+    return conf
+
+
+def provider_payload(now, **windows):
+    ts_ms = int(now * 1000)
+    payload = {
+        "status": "ok",
+        "provider": "cursor",
+        "updatedAt": ts_ms,
+        "planType": "pro",
+    }
+    for name, spec in windows.items():
+        if name == "buckets":
+            payload["buckets"] = spec
+        else:
+            payload[name] = spec
+    return payload
+
+
+def snapshot_from_limits(limits_entry, agent="cursor"):
+    return {
+        "installed": [agent],
+        "models": {agent: [{"id": "composer-2.5", "efforts": []}]},
+        "limits": {"cursor": limits_entry},
+        "local": {"adapter": True, "cli": True, "configured": True},
+    }
+
+
+class LimitsParsingTests(unittest.TestCase):
+    def setUp(self):
+        self.now = 1_700_000_000.0
+        self.conf = base_conf()
+        self.db = make_db()
+
+    def parse(self, provider):
+        raw = {"rateLimits": {"cursor": provider}}
+        return discovery.limits(self.db, self.conf, raw, self.now)["cursor"]
+
+    def test_valid_session_weekly_pool_persisted(self):
+        reset = self.now + 3600
+        entry = self.parse(
+            provider_payload(
+                self.now,
+                session={"usedPercent": 10, "resetsAt": int(reset * 1000)},
+                weekly={"usedPercent": 20, "resetsAt": int(reset * 1000)},
+                buckets=[{"name": "Cursor Models", "usedPercent": 30, "resetsAt": int(reset * 1000)}],
+            )
+        )
+        self.assertEqual(entry["status"], "ok")
+        for name in ("session", "weekly", "Cursor Models"):
+            self.assertIn(name, entry["windows"])
+            w = entry["windows"][name]
+            self.assertTrue(w["fresh"])
+            self.assertFalse(w.get("uncertain"))
+            self.assertIn("left_pct", w)
+            self.assertIn("used_pct", w)
+
+    def test_malformed_session_marks_uncertain_not_silent_drop(self):
+        reset = self.now + 3600
+        entry = self.parse(
+            provider_payload(
+                self.now,
+                session="not-an-object",
+                weekly={"usedPercent": 20, "resetsAt": int(reset * 1000)},
+                buckets=[{"name": "Cursor Models", "usedPercent": 30, "resetsAt": int(reset * 1000)}],
+            )
+        )
+        self.assertTrue(entry["windows"]["session"].get("uncertain"))
+        self.assertNotIn("used_pct", entry["windows"]["session"])
+        self.assertTrue(entry["windows"]["weekly"]["fresh"])
+
+    def test_duplicate_bucket_never_persists_reading(self):
+        reset = self.now + 3600
+        bucket = {"name": "Cursor Models", "usedPercent": 30, "resetsAt": int(reset * 1000)}
+        entry = self.parse(
+            provider_payload(
+                self.now,
+                session={"usedPercent": 10, "resetsAt": int(reset * 1000)},
+                weekly={"usedPercent": 20, "resetsAt": int(reset * 1000)},
+                buckets=[bucket, dict(bucket)],
+            )
+        )
+        pool = entry["windows"]["Cursor Models"]
+        self.assertTrue(pool.get("uncertain"))
+        self.assertNotIn("used_pct", pool)
+
+    def test_later_duplicate_overwrites_nothing_good(self):
+        reset = self.now + 3600
+        entry = self.parse(
+            provider_payload(
+                self.now,
+                session={"usedPercent": 10, "resetsAt": int(reset * 1000)},
+                weekly={"usedPercent": 20, "resetsAt": int(reset * 1000)},
+                buckets=[
+                    {"name": "Cursor Models", "usedPercent": 90, "resetsAt": int(reset * 1000)},
+                    {"name": "Cursor Models", "usedPercent": 5, "resetsAt": int(reset * 1000)},
+                ],
+            )
+        )
+        self.assertTrue(entry["windows"]["Cursor Models"].get("uncertain"))
+
+    def test_bool_used_percent_is_invalid(self):
+        reset = self.now + 3600
+        entry = self.parse(
+            provider_payload(
+                self.now,
+                session={"usedPercent": True, "resetsAt": int(reset * 1000)},
+                weekly={"usedPercent": 20, "resetsAt": int(reset * 1000)},
+                buckets=[{"name": "Cursor Models", "usedPercent": 30, "resetsAt": int(reset * 1000)}],
+            )
+        )
+        self.assertTrue(entry["windows"]["session"].get("uncertain"))
+
+    def test_invalid_resets_at_marks_uncertain(self):
+        entry = self.parse(
+            provider_payload(
+                self.now,
+                session={"usedPercent": 10, "resetsAt": -1},
+                weekly={"usedPercent": 20},
+                buckets=[{"name": "Cursor Models", "usedPercent": 30}],
+            )
+        )
+        self.assertTrue(entry["windows"]["session"].get("uncertain"))
+
+    def test_expired_reset_not_persisted_as_fresh(self):
+        expired = self.now - 10
+        entry = self.parse(
+            provider_payload(
+                self.now,
+                session={"usedPercent": 10, "resetsAt": int(expired * 1000)},
+                weekly={"usedPercent": 20},
+                buckets=[{"name": "Cursor Models", "usedPercent": 30}],
+            )
+        )
+        self.assertFalse(entry["windows"]["session"]["fresh"])
+        self.assertNotIn("used_pct", entry["windows"]["session"])
+
+    def test_rolling_window_without_reset_is_valid(self):
+        entry = self.parse(
+            provider_payload(
+                self.now,
+                session={"usedPercent": 10},
+                weekly={"usedPercent": 20},
+                buckets=[{"name": "Cursor Models", "usedPercent": 30}],
+            )
+        )
+        self.assertTrue(entry["windows"]["session"]["fresh"])
+        self.assertIsNone(entry["windows"]["session"]["reset_at"])
+
+    def test_force_exhausted_on_fresh_hundred_even_when_duplicate(self):
+        reset = self.now + 3600
+        bucket = {"name": "Cursor Models", "usedPercent": 100, "resetsAt": int(reset * 1000)}
+        entry = self.parse(
+            provider_payload(
+                self.now,
+                session={"usedPercent": 10, "resetsAt": int(reset * 1000)},
+                weekly={"usedPercent": 20, "resetsAt": int(reset * 1000)},
+                buckets=[bucket, dict(bucket)],
+            )
+        )
+        self.assertIn("Cursor Models", entry.get("force_exhausted", []))
+
+    def test_left_pct_keeps_positive_sliver(self):
+        reset = self.now + 3600
+        entry = self.parse(
+            provider_payload(
+                self.now,
+                session={"usedPercent": 99.99999, "resetsAt": int(reset * 1000)},
+                weekly={"usedPercent": 20, "resetsAt": int(reset * 1000)},
+                buckets=[{"name": "Cursor Models", "usedPercent": 30, "resetsAt": int(reset * 1000)}],
+            )
+        )
+        self.assertGreater(entry["windows"]["session"]["left_pct"], 0)
+
+    def test_malformed_buckets_container_marks_provider_uncertain(self):
+        reset = self.now + 3600
+        raw = {
+            "rateLimits": {
+                "cursor": {
+                    "status": "ok",
+                    "provider": "cursor",
+                    "updatedAt": int(self.now * 1000),
+                    "session": {"usedPercent": 10, "resetsAt": int(reset * 1000)},
+                    "weekly": {"usedPercent": 20, "resetsAt": int(reset * 1000)},
+                    "buckets": "not-a-list",
+                }
+            }
+        }
+        entry = discovery.limits(self.db, self.conf, raw, self.now)["cursor"]
+        self.assertTrue(entry.get("provider_uncertain"))
+        self.assertTrue(entry["windows"]["session"].get("uncertain"))
+
+
+class RouteBlockingTests(unittest.TestCase):
+    def setUp(self):
+        self.conf = base_conf()
+        self.agent = "cursor"
+        self.model = "composer-2.5"
+
+    def route(self, limits_entry, uncertain=False):
+        snap = snapshot_from_limits(limits_entry, self.agent)
+        return discovery.route(self.conf, snap, self.agent, model=self.model, uncertain=uncertain)
+
+    def healthy_entry(self):
+        now = time.time()
+        reset = now + 7200
+        raw = provider_payload(
+            now,
+            session={"usedPercent": 10, "resetsAt": int(reset * 1000)},
+            weekly={"usedPercent": 20, "resetsAt": int(reset * 1000)},
+            buckets=[{"name": "Cursor Models", "usedPercent": 30, "resetsAt": int(reset * 1000)}],
+        )
+        db = make_db()
+        return discovery.limits(db, base_conf(), {"rateLimits": {"cursor": raw}}, now)["cursor"]
+
+    def test_healthy_subscription_allowed(self):
+        entry = self.healthy_entry()
+        result = self.route(entry)
+        self.assertTrue(result["allowed"])
+        self.assertNotIn("unverified_disabled", result["blockers"])
+
+    def test_uncertain_session_blocks_by_default(self):
+        reset = time.time() + 7200
+        entry = {
+            "status": "ok",
+            "windows": {
+                "session": {"fresh": False, "uncertain": True},
+                "weekly": {
+                    "fresh": True,
+                    "uncertain": False,
+                    "left_pct": 80,
+                    "used_pct": 20,
+                    "reset_at": reset,
+                },
+                "Cursor Models": {
+                    "fresh": True,
+                    "uncertain": False,
+                    "left_pct": 70,
+                    "used_pct": 30,
+                    "reset_at": reset,
+                },
+            },
+        }
+        result = self.route(entry)
+        self.assertFalse(result["allowed"])
+        self.assertIn("unverified_billing_or_quota", result["warnings"])
+        self.assertIn("unverified_disabled", result["blockers"])
+
+    def test_allow_unverified_opt_in_overrides_block(self):
+        reset = time.time() + 7200
+        entry = {
+            "status": "ok",
+            "windows": {
+                "session": {"fresh": False, "uncertain": True},
+                "weekly": {
+                    "fresh": True,
+                    "uncertain": False,
+                    "left_pct": 80,
+                    "used_pct": 20,
+                    "reset_at": reset,
+                },
+                "Cursor Models": {
+                    "fresh": True,
+                    "uncertain": False,
+                    "left_pct": 70,
+                    "used_pct": 30,
+                    "reset_at": reset,
+                },
+            },
+        }
+        conf = base_conf(allow_unverified=True)
+        snap = snapshot_from_limits(entry)
+        result = discovery.route(conf, snap, self.agent, model=self.model, uncertain=True)
+        self.assertTrue(result["allowed"])
+        self.assertIn("unverified_billing_or_quota", result["warnings"])
+
+    def test_fresh_exhausted_always_blocks_even_with_opt_in(self):
+        reset = time.time() + 7200
+        entry = {
+            "status": "ok",
+            "force_exhausted": ["weekly"],
+            "windows": {
+                "session": {
+                    "fresh": True,
+                    "uncertain": False,
+                    "left_pct": 90,
+                    "used_pct": 10,
+                    "reset_at": reset,
+                },
+                "weekly": {"fresh": False, "uncertain": True},
+                "Cursor Models": {
+                    "fresh": True,
+                    "uncertain": False,
+                    "left_pct": 70,
+                    "used_pct": 30,
+                    "reset_at": reset,
+                },
+            },
+        }
+        conf = base_conf(allow_unverified=True)
+        snap = snapshot_from_limits(entry)
+        result = discovery.route(conf, snap, self.agent, model=self.model, uncertain=True)
+        self.assertFalse(result["allowed"])
+        self.assertIn("exhausted:weekly", result["blockers"])
+
+    def test_stale_hundred_does_not_hard_block(self):
+        reset = time.time() - 100
+        entry = {
+            "status": "stale",
+            "windows": {
+                "session": {
+                    "fresh": False,
+                    "uncertain": False,
+                    "left_pct": 0,
+                    "used_pct": 100,
+                    "reset_at": reset,
+                },
+                "weekly": {
+                    "fresh": False,
+                    "uncertain": False,
+                    "left_pct": 80,
+                    "used_pct": 20,
+                    "reset_at": reset,
+                },
+                "Cursor Models": {
+                    "fresh": False,
+                    "uncertain": False,
+                    "left_pct": 70,
+                    "used_pct": 30,
+                    "reset_at": reset,
+                },
+            },
+        }
+        result = self.route(entry)
+        self.assertNotIn("exhausted:session", result["blockers"])
+
+    def test_missing_pool_window_blocks(self):
+        reset = time.time() + 7200
+        entry = {
+            "status": "ok",
+            "windows": {
+                "session": {
+                    "fresh": True,
+                    "uncertain": False,
+                    "left_pct": 90,
+                    "used_pct": 10,
+                    "reset_at": reset,
+                },
+                "weekly": {
+                    "fresh": True,
+                    "uncertain": False,
+                    "left_pct": 80,
+                    "used_pct": 20,
+                    "reset_at": reset,
+                },
+            },
+        }
+        result = self.route(entry)
+        self.assertFalse(result["allowed"])
+        self.assertIn("unverified_disabled", result["blockers"])
+
+    def test_malformed_monthly_ignored_for_pooled_route(self):
+        reset = time.time() + 7200
+        entry = {
+            "status": "ok",
+            "windows": {
+                "session": {
+                    "fresh": True,
+                    "uncertain": False,
+                    "left_pct": 90,
+                    "used_pct": 10,
+                    "reset_at": reset,
+                },
+                "weekly": {
+                    "fresh": True,
+                    "uncertain": False,
+                    "left_pct": 80,
+                    "used_pct": 20,
+                    "reset_at": reset,
+                },
+                "Cursor Models": {
+                    "fresh": True,
+                    "uncertain": False,
+                    "left_pct": 70,
+                    "used_pct": 30,
+                    "reset_at": reset,
+                },
+                "monthly": {"fresh": False, "uncertain": True},
+            },
+        }
+        result = self.route(entry)
+        self.assertTrue(result["allowed"])
+
+    def test_metered_policy_unchanged(self):
+        conf = {
+            **base_conf(),
+            "routes": {"dsh": {"provider": "deepseek", "billing": "metered"}},
+            "allow_metered": True,
+        }
+        snap = {
+            "installed": ["dsh"],
+            "models": {"dsh": []},
+            "limits": {"deepseek": {"status": "stale", "windows": {}}},
+            "local": {},
+        }
+        result = discovery.route(conf, snap, "dsh", paid=True)
+        self.assertIn("unverified_billing_or_quota", result["warnings"])
+        self.assertIn("unverified_disabled", result["blockers"])
+
+
+if __name__ == "__main__":
+    unittest.main()

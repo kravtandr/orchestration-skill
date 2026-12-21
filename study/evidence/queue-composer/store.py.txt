@@ -1,0 +1,337 @@
+import json
+import secrets
+import sqlite3
+import threading
+
+_INT32_MIN = -(2**31)
+_INT32_MAX = 2**31 - 1
+
+
+def _is_int32(value):
+    return isinstance(value, int) and not isinstance(value, bool) and _INT32_MIN <= value <= _INT32_MAX
+
+
+def _is_positive_int(value):
+    return _is_int32(value) and value > 0
+
+
+def _is_nonempty_str(value):
+    return isinstance(value, str) and value != ""
+
+
+def _json_dumps(obj):
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+
+
+_local = threading.local()
+
+
+class QueueStore:
+    def __init__(self, db_path):
+        self._db_path = db_path
+        self._init_db()
+
+    def _connect(self):
+        conn = getattr(_local, "conn", None)
+        if conn is None:
+            conn = sqlite3.connect(self._db_path, timeout=30, isolation_level=None)
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA busy_timeout=30000")
+            conn.execute("PRAGMA foreign_keys=ON")
+            _local.conn = conn
+        return conn
+
+    def _init_db(self):
+        conn = self._connect()
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS jobs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    key TEXT UNIQUE NOT NULL,
+                    payload TEXT NOT NULL,
+                    ready INTEGER NOT NULL,
+                    priority INTEGER NOT NULL,
+                    attempt_limit INTEGER NOT NULL,
+                    attempts_used INTEGER NOT NULL DEFAULT 0,
+                    state TEXT NOT NULL DEFAULT 'idle',
+                    lease_until INTEGER,
+                    token TEXT
+                )
+                """
+            )
+            conn.execute("COMMIT")
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+
+    def handle(self, req):
+        op = req.get("op")
+        if op == "put":
+            return self._put(req)
+        if op == "claim":
+            return self._claim(req)
+        if op == "finish":
+            return self._finish(req)
+        if op == "fail":
+            return self._fail(req)
+        if op == "counts":
+            return self._counts(req)
+        return {"error": "invalid"}
+
+    def _put(self, req):
+        key = req.get("key")
+        if not _is_nonempty_str(key):
+            return {"error": "invalid"}
+        if "payload" not in req:
+            return {"error": "invalid"}
+
+        ready = req.get("ready", 0)
+        priority = req.get("priority", 0)
+        limit = req.get("limit", 3)
+        if not _is_int32(ready) or not _is_int32(priority) or not _is_positive_int(limit):
+            return {"error": "invalid"}
+
+        payload_text = _json_dumps(req["payload"])
+        conn = self._connect()
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            row = conn.execute("SELECT id FROM jobs WHERE key = ?", (key,)).fetchone()
+            if row is not None:
+                conn.execute("COMMIT")
+                return {"id": row[0], "created": False}
+
+            try:
+                cur = conn.execute(
+                    """
+                    INSERT INTO jobs (key, payload, ready, priority, attempt_limit)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (key, payload_text, ready, priority, limit),
+                )
+            except sqlite3.IntegrityError:
+                row = conn.execute("SELECT id FROM jobs WHERE key = ?", (key,)).fetchone()
+                conn.execute("COMMIT")
+                return {"id": row[0], "created": False}
+            conn.execute("COMMIT")
+            return {"id": cur.lastrowid, "created": True}
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+
+    def _expire_running(self, conn, now):
+        rows = conn.execute(
+            """
+            SELECT id, attempts_used, attempt_limit, lease_until
+            FROM jobs
+            WHERE state = 'running' AND lease_until IS NOT NULL AND lease_until <= ?
+            """,
+            (now,),
+        ).fetchall()
+        for job_id, attempts_used, attempt_limit, lease_until in rows:
+            if attempts_used >= attempt_limit:
+                conn.execute(
+                    """
+                    UPDATE jobs
+                    SET state = 'dead', lease_until = NULL, token = NULL
+                    WHERE id = ?
+                    """,
+                    (job_id,),
+                )
+            else:
+                conn.execute(
+                    """
+                    UPDATE jobs
+                    SET state = 'idle', ready = ?, lease_until = NULL, token = NULL
+                    WHERE id = ?
+                    """,
+                    (lease_until, job_id),
+                )
+
+    def _claim(self, req):
+        now = req.get("now")
+        lease = req.get("lease")
+        if not _is_int32(now) or not _is_positive_int(lease):
+            return {"error": "invalid"}
+
+        conn = self._connect()
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            self._expire_running(conn, now)
+            row = conn.execute(
+                """
+                SELECT id, key, payload, attempts_used, attempt_limit
+                FROM jobs
+                WHERE state = 'idle' AND ready <= ? AND attempts_used < attempt_limit
+                ORDER BY priority DESC, ready ASC, id ASC
+                LIMIT 1
+                """,
+                (now,),
+            ).fetchone()
+            if row is None:
+                conn.execute("COMMIT")
+                return {"job": None}
+
+            job_id, key, payload_text, attempts_used, attempt_limit = row
+            new_attempts = attempts_used + 1
+            until = now + lease
+            token = secrets.token_hex(16)
+
+            if new_attempts >= attempt_limit:
+                # Final attempt: still runs until lease expires or finish/fail.
+                pass
+
+            conn.execute(
+                """
+                UPDATE jobs
+                SET attempts_used = ?, state = 'running', lease_until = ?, token = ?
+                WHERE id = ? AND state = 'idle'
+                """,
+                (new_attempts, until, token, job_id),
+            )
+            if conn.total_changes == 0:
+                conn.execute("ROLLBACK")
+                conn.execute("BEGIN IMMEDIATE")
+                self._expire_running(conn, now)
+                conn.execute("COMMIT")
+                return {"job": None}
+
+            conn.execute("COMMIT")
+            return {
+                "job": {
+                    "id": job_id,
+                    "key": key,
+                    "payload": json.loads(payload_text),
+                    "attempt": new_attempts,
+                    "until": until,
+                    "token": token,
+                }
+            }
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+
+    def _lease_action(self, req, on_success):
+        job_id = req.get("id")
+        token = req.get("token")
+        now = req.get("now")
+        if not _is_positive_int(job_id) or not _is_nonempty_str(token) or not _is_int32(now):
+            return {"error": "invalid"}
+
+        conn = self._connect()
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            self._expire_running(conn, now)
+            row = conn.execute(
+                """
+                SELECT state, token, lease_until, attempts_used, attempt_limit
+                FROM jobs WHERE id = ?
+                """,
+                (job_id,),
+            ).fetchone()
+            if row is None:
+                conn.execute("COMMIT")
+                return {"error": "stale"}
+
+            state, stored_token, lease_until, attempts_used, attempt_limit = row
+            if state != "running" or stored_token != token or lease_until is None or now >= lease_until:
+                conn.execute("COMMIT")
+                return {"error": "stale"}
+
+            on_success(conn, job_id, attempts_used, attempt_limit, now, req)
+            conn.execute("COMMIT")
+            return {"ok": True}
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+
+    def _finish(self, req):
+        def action(conn, job_id, _attempts_used, _attempt_limit, _now, _req):
+            conn.execute(
+                """
+                UPDATE jobs
+                SET state = 'done', lease_until = NULL, token = NULL
+                WHERE id = ?
+                """,
+                (job_id,),
+            )
+
+        return self._lease_action(req, action)
+
+    def _fail(self, req):
+        retry_at = req.get("retry_at")
+        now = req.get("now")
+        if not _is_int32(retry_at):
+            return {"error": "invalid"}
+
+        def action(conn, job_id, attempts_used, attempt_limit, now_val, _req):
+            if attempts_used >= attempt_limit:
+                conn.execute(
+                    """
+                    UPDATE jobs
+                    SET state = 'dead', lease_until = NULL, token = NULL
+                    WHERE id = ?
+                    """,
+                    (job_id,),
+                )
+            else:
+                ready = max(retry_at, now_val)
+                conn.execute(
+                    """
+                    UPDATE jobs
+                    SET state = 'idle', ready = ?, lease_until = NULL, token = NULL
+                    WHERE id = ?
+                    """,
+                    (ready, job_id),
+                )
+
+        return self._lease_action(req, action)
+
+    def _counts(self, req):
+        now = req.get("now")
+        if not _is_int32(now):
+            return {"error": "invalid"}
+
+        conn = self._connect()
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            self._expire_running(conn, now)
+            waiting = conn.execute(
+                """
+                SELECT COUNT(*) FROM jobs
+                WHERE state = 'idle' AND ready > ? AND attempts_used < attempt_limit
+                """,
+                (now,),
+            ).fetchone()[0]
+            ready = conn.execute(
+                """
+                SELECT COUNT(*) FROM jobs
+                WHERE state = 'idle' AND ready <= ? AND attempts_used < attempt_limit
+                """,
+                (now,),
+            ).fetchone()[0]
+            running = conn.execute(
+                """
+                SELECT COUNT(*) FROM jobs
+                WHERE state = 'running' AND lease_until > ?
+                """,
+                (now,),
+            ).fetchone()[0]
+            done = conn.execute(
+                "SELECT COUNT(*) FROM jobs WHERE state = 'done'"
+            ).fetchone()[0]
+            dead = conn.execute(
+                "SELECT COUNT(*) FROM jobs WHERE state = 'dead'"
+            ).fetchone()[0]
+            conn.execute("COMMIT")
+            return {
+                "waiting": waiting,
+                "ready": ready,
+                "running": running,
+                "done": done,
+                "dead": dead,
+            }
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise

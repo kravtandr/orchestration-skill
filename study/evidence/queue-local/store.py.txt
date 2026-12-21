@@ -1,0 +1,238 @@
+"""Persistent local job queue backed by SQLite.
+
+All state lives in a single SQLite database file. Every mutation runs inside
+an ``BEGIN IMMEDIATE`` transaction so that up to 8 concurrent CLI processes
+(first use included) serialize safely; a generous busy timeout avoids lock
+errors under contention.
+
+Contract summary (enforced by cli.py on top of this module):
+- put: first put for a key wins; repeats return the same id with created=False
+  and change nothing. Creation ids strictly increase.
+- claim: highest priority, then lowest ready time, then lowest id. Each claim
+  (including reclaims) consumes one attempt. Expired leases requeue with
+  ready = old lease_until, or become dead when attempts are spent.
+- finish/fail: require the matching current lease and now < until, otherwise
+  they are stale and change nothing.
+- counts: reflects lease expiration as of ``now`` even without claims.
+"""
+
+import json
+import sqlite3
+import uuid
+from contextlib import contextmanager
+
+# SQLite TEXT uniqueness is case-sensitive (BINARY collation), which is what
+# the contract requires for keys.
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    key TEXT NOT NULL UNIQUE,
+    payload TEXT NOT NULL,
+    priority INTEGER NOT NULL DEFAULT 0,
+    attempts_limit INTEGER NOT NULL DEFAULT 3,
+    ready INTEGER NOT NULL DEFAULT 0,
+    attempt INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'waiting',
+    lease_until INTEGER,
+    lease_token TEXT
+)
+"""
+
+_INDEX = "CREATE INDEX IF NOT EXISTS jobs_status_ready_idx ON jobs(status, ready)"
+
+_BUSY_TIMEOUT_MS = 60000
+
+
+class Store:
+    def __init__(self, path):
+        # timeout= sets the busy timeout (seconds); 60s is far beyond any
+        # single transaction here, so lock errors should not surface.
+        self._conn = sqlite3.connect(path, timeout=60.0)
+        self._conn.isolation_level = None  # explicit transaction control
+        try:
+            # WAL improves read/write concurrency; if the filesystem does not
+            # support it, fall back to the default journal mode.
+            self._conn.execute("PRAGMA journal_mode=WAL")
+        except sqlite3.Error:
+            pass
+        try:
+            self._conn.execute("PRAGMA busy_timeout=%d" % _BUSY_TIMEOUT_MS)
+        except sqlite3.Error:
+            pass
+        self._ensure_schema()
+
+    def close(self):
+        self._conn.close()
+
+    @contextmanager
+    def _immediate(self):
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+        except BaseException:
+            self._conn.execute("ROLLBACK")
+            raise
+        else:
+            self._conn.execute("COMMIT")
+
+    def _ensure_schema(self):
+        with self._immediate():
+            self._conn.execute(_SCHEMA)
+            self._conn.execute(_INDEX)
+
+    # ------------------------------------------------------------------ put
+
+    def put(self, key, payload, ready=0, priority=0, limit=3):
+        """Insert a job unless the key exists. Returns (id, created)."""
+        blob = json.dumps(payload, ensure_ascii=False)
+        with self._immediate():
+            row = self._conn.execute(
+                "SELECT id FROM jobs WHERE key = ?", (key,)
+            ).fetchone()
+            if row is not None:
+                return row[0], False
+            cur = self._conn.execute(
+                "INSERT INTO jobs(key, payload, ready, priority, attempts_limit)"
+                " VALUES(?, ?, ?, ?, ?)",
+                (key, blob, ready, priority, limit),
+            )
+            return cur.lastrowid, True
+
+    # ---------------------------------------------------------------- claim
+
+    def claim(self, now, lease):
+        """Atomically claim one eligible job, or return None."""
+        with self._immediate():
+            self._expire_locked(now)
+            row = self._conn.execute(
+                "SELECT id, key, payload, attempt FROM jobs"
+                " WHERE status = 'waiting' AND ready <= ?"
+                " ORDER BY priority DESC, ready ASC, id ASC"
+                " LIMIT 1",
+                (now,),
+            ).fetchone()
+            if row is None:
+                return None
+            job_id, key, blob, attempt = row
+            attempt += 1
+            token = uuid.uuid4().hex
+            until = now + lease
+            self._conn.execute(
+                "UPDATE jobs SET status = 'running', attempt = ?,"
+                " lease_until = ?, lease_token = ? WHERE id = ?",
+                (attempt, until, token, job_id),
+            )
+            return {
+                "id": job_id,
+                "key": key,
+                "payload": json.loads(blob),
+                "attempt": attempt,
+                "until": until,
+                "token": token,
+            }
+
+    # ------------------------------------------------------- finish / fail
+
+    def finish(self, job_id, token, now):
+        """Mark a leased job done. Returns False when the lease is stale."""
+        with self._immediate():
+            row = self._conn.execute(
+                "SELECT status, lease_until, lease_token FROM jobs WHERE id = ?",
+                (job_id,),
+            ).fetchone()
+            if row is None:
+                return False
+            status, until, lease_token = row
+            if status != "running" or lease_token != token or now >= until:
+                return False
+            self._conn.execute(
+                "UPDATE jobs SET status = 'done', lease_until = NULL,"
+                " lease_token = NULL WHERE id = ?",
+                (job_id,),
+            )
+            return True
+
+    def fail(self, job_id, token, now, retry_at):
+        """Reschedule a leased job (or kill it). Returns False when stale."""
+        with self._immediate():
+            row = self._conn.execute(
+                "SELECT status, attempt, attempts_limit, lease_until,"
+                " lease_token FROM jobs WHERE id = ?",
+                (job_id,),
+            ).fetchone()
+            if row is None:
+                return False
+            status, attempt, limit, until, lease_token = row
+            if status != "running" or lease_token != token or now >= until:
+                return False
+            if attempt >= limit:
+                self._conn.execute(
+                    "UPDATE jobs SET status = 'dead', lease_until = NULL,"
+                    " lease_token = NULL WHERE id = ?",
+                    (job_id,),
+                )
+                return True
+            self._conn.execute(
+                "UPDATE jobs SET status = 'waiting', ready = ?,"
+                " lease_until = NULL, lease_token = NULL WHERE id = ?",
+                (max(retry_at, now), job_id),
+            )
+            return True
+
+    # --------------------------------------------------------------- counts
+
+    def counts(self, now):
+        """Bucket counts as of ``now``, applying lease expiration first."""
+        with self._immediate():
+            self._expire_locked(now)
+            waiting = ready = running = done = dead = 0
+            for status, rdy in self._conn.execute(
+                "SELECT status, ready FROM jobs"
+            ):
+                if status == "waiting":
+                    if rdy <= now:
+                        ready += 1
+                    else:
+                        waiting += 1
+                elif status == "running":
+                    running += 1
+                elif status == "done":
+                    done += 1
+                elif status == "dead":
+                    dead += 1
+            return {
+                "waiting": waiting,
+                "ready": ready,
+                "running": running,
+                "done": done,
+                "dead": dead,
+            }
+
+    # ------------------------------------------------------------ internals
+
+    def _expire_locked(self, now):
+        """Requeue or kill running jobs whose lease has run out (now >= until).
+
+        Callers must hold the immediate transaction (``_immediate``).
+        Requeued jobs get ready = their old lease_until, which is <= now, so
+        they are immediately eligible again. Jobs that have spent all attempts
+        become dead. The old lease token stops working in both cases.
+        """
+        rows = self._conn.execute(
+            "SELECT id, attempt, attempts_limit FROM jobs"
+            " WHERE status = 'running' AND lease_until <= ?",
+            (now,),
+        ).fetchall()
+        for job_id, attempt, limit in rows:
+            if attempt >= limit:
+                self._conn.execute(
+                    "UPDATE jobs SET status = 'dead', lease_until = NULL,"
+                    " lease_token = NULL WHERE id = ?",
+                    (job_id,),
+                )
+            else:
+                self._conn.execute(
+                    "UPDATE jobs SET status = 'waiting', ready = lease_until,"
+                    " lease_until = NULL, lease_token = NULL WHERE id = ?",
+                    (job_id,),
+                )

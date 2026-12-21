@@ -1,0 +1,56 @@
+{
+  "solo": {
+    "accepted_build_failures": {
+      "solo": [],
+      "adaptive": [],
+      "four": [],
+      "serial": []
+    },
+    "original_defect_failures": {
+      "initial/adaptive/timing.py": [
+        "test_empty",
+        "test_invalid_structure",
+        "test_precision_rework_and_privacy"
+      ],
+      "initial/four/compare.py": []
+    }
+  },
+  "adaptive": {
+    "accepted_build_failures": {
+      "solo": [],
+      "adaptive": [],
+      "four": [],
+      "serial": []
+    },
+    "original_defect_failures": {
+      "initial/adaptive/timing.py": [
+        "test_computed_times_rounded_to_three_decimals"
+      ],
+      "initial/four/compare.py": []
+    }
+  },
+  "four": {
+    "accepted_build_failures": {
+      "solo": [],
+      "adaptive": [],
+      "four": [],
+      "serial": []
+    },
+    "original_defect_failures": {
+      "initial/adaptive/timing.py": [],
+      "initial/four/compare.py": []
+    }
+  },
+  "serial": {
+    "accepted_build_failures": {
+      "solo": [],
+      "adaptive": [],
+      "four": [],
+      "serial": []
+    },
+    "original_defect_failures": {
+      "initial/adaptive/timing.py": [],
+      "initial/four/compare.py": []
+    }
+  }
+}

@@ -1,0 +1,4798 @@
+{
+  "date": "2026-12-21",
+  "base": "4a656e552b14023e66a7ceea673f639a39589218",
+  "snapshots": [
+    {
+      "point": "queue",
+      "at": "2026-12-21T02:51:10.000+03:00",
+      "remaining": [
+        32,
+        99,
+        72.43,
+        99.8917
+      ]
+    },
+    {
+      "point": "small",
+      "at": "2026-12-21T02:57:02.000+03:00",
+      "remaining": [
+        32,
+        96,
+        72.22,
+        99.7616
+      ]
+    },
+    {
+      "point": "wide",
+      "at": "2026-12-21T03:00:35.000+03:00",
+      "remaining": [
+        31,
+        94,
+        72.09,
+        99.61
+      ]
+    },
+    {
+      "point": "browser",
+      "at": "2026-12-21T03:11:05.000+03:00",
+      "remaining": [
+        30,
+        56,
+        69.83,
+        98.7216
+      ]
+    },
+    {
+      "point": "code",
+      "at": "2026-12-21T03:20:35.000+03:00",
+      "remaining": [
+        30,
+        51,
+        69.5,
+        98.2449
+      ]
+    },
+    {
+      "point": "inbox",
+      "at": "2026-12-21T03:30:28.000+03:00",
+      "remaining": [
+        29,
+        46,
+        69.17,
+        97.7681
+      ]
+    },
+    {
+      "point": "team",
+      "at": "2026-12-21T03:34:00.000+03:00",
+      "remaining": [
+        29,
+        41,
+        68.9,
+        97.6165
+      ]
+    },
+    {
+      "point": "solo2",
+      "at": "2026-12-21T03:38:41.000+03:00",
+      "remaining": [
+        28,
+        37,
+        68.63,
+        97.6165
+      ]
+    },
+    {
+      "point": "end",
+      "at": "2026-12-21T03:48:54.000+03:00",
+      "remaining": [
+        27,
+        98,
+        68.53,
+        97.2481
+      ]
+    }
+  ],
+  "attempts": {
+    "queue-astra": {
+      "began": "2026-12-21T02:50:19.864+03:00",
+      "brief_sha256": "f9084f6b3109a00215bc08410cc303868a01e9264804b89aa89698d775b2a26c",
+      "task": "queue",
+      "profile": "astra",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "medium",
+      "wall_s": 75.415,
+      "execution_s": 75.28,
+      "first_s": 2.974,
+      "input_tokens": 156486,
+      "output_tokens": 4241,
+      "cache_tokens": 139462,
+      "first_input": 23746,
+      "max_input": 28440,
+      "steps": 6,
+      "tool_calls": 5,
+      "bytes": 13260,
+      "grade_s": 24.493,
+      "groups": {
+        "io": true,
+        "duplicate": true,
+        "order": true,
+        "lease": true,
+        "reordering": true,
+        "retry": true,
+        "expiry": true,
+        "stale": true,
+        "invalid": true,
+        "cold": true,
+        "parallel": true,
+        "model": true,
+        "own": true,
+        "delivery": true
+      },
+      "pressure": {
+        "cold": {
+          "ok": 24
+        },
+        "strict_invalid": true,
+        "int32": true,
+        "numbers": true
+      },
+      "files": {
+        "cli.py": "4d20fb84eb20521127f234105ae3d3521c587f7ecb277bfeb1dcb38e8545a14a",
+        "store.py": "c4ec2bced61201b53e7241b9d4816a38f9f54ffd64191fbfa3775d3415c02fea",
+        "test_jobs.py": "2d2d819c6f15417c1a64767ca276c167eadd0d6415ace779c5bae82064a48a04",
+        "README.md": "c430977a413c8d6779097e4429bcb8477db653cff97aeec4421268b89e06a2f0"
+      },
+      "slot": "a",
+      "acceptance_s": 29.653
+    },
+    "queue-local": {
+      "began": "2026-12-21T02:50:20.322+03:00",
+      "brief_sha256": "a6a44161589307c3b7ac6103fd9024c276866dc34017f6cb5168f9710b89fa56",
+      "task": "queue",
+      "profile": "local",
+      "model": "litellm/qwen4-35b-a3b-w4a16-think",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "rejected",
+      "effort": "default",
+      "wall_s": 272.212,
+      "execution_s": 271.534,
+      "input_tokens": 39300,
+      "output_tokens": 17195,
+      "first_input": 15521,
+      "max_input": 57819,
+      "steps": 18,
+      "tool_calls": 20,
+      "bytes": 42302,
+      "grade_s": 38.182,
+      "groups": {
+        "io": true,
+        "duplicate": true,
+        "order": true,
+        "lease": true,
+        "reordering": true,
+        "retry": true,
+        "expiry": true,
+        "stale": true,
+        "invalid": true,
+        "cold": true,
+        "parallel": true,
+        "model": true,
+        "own": true,
+        "delivery": true
+      },
+      "timing": {
+        "first_token_s": 2.833,
+        "stream_tokens": 72736,
+        "stream_s": 239.209,
+        "stream_tps": 304.1,
+        "reasoning_tokens": 55803,
+        "calls": 17,
+        "length_stops": 1
+      },
+      "pressure": {
+        "cold": {
+          "ok": 24
+        },
+        "strict_invalid": false,
+        "int32": true,
+        "numbers": false
+      },
+      "files": {
+        "cli.py": "74072e59f0f451387de646469ca5f90e6e84672dcf68677074a1e425464a222f",
+        "store.py": "da94eedada6a6702cbe15ef45a4ec56e0e2128f2e4555a90a4657bbf85f782ae",
+        "test_jobs.py": "f1b874470350bb9b8920fafd672e777e3a9a03abe7a2c14c21de481075018a86",
+        "README.md": "2a2a2366dbd813155e9d86cc2fb54a5452787267aa4e64339da9dcf321fb1183"
+      },
+      "slot": "b"
+    },
+    "queue-kimi": {
+      "began": "2026-12-21T02:51:11.559+03:00",
+      "brief_sha256": "989036be9ae676c8bb0bf15ec84e4858f40bb5b36f4d3fab2e48870e08c012d8",
+      "task": "queue",
+      "profile": "kimi",
+      "model": "kimi-code/k3.1-pro-highspeed",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "rejected",
+      "effort": "default",
+      "wall_s": 150.264,
+      "execution_s": 149.824,
+      "first_s": 4.64,
+      "input_tokens": 359161,
+      "output_tokens": 15541,
+      "cache_tokens": 337541,
+      "first_input": 17173,
+      "max_input": 33909,
+      "steps": 13,
+      "tool_calls": 19,
+      "bytes": 24818,
+      "grade_s": 19.24,
+      "groups": {
+        "io": true,
+        "duplicate": true,
+        "order": true,
+        "lease": true,
+        "reordering": true,
+        "retry": true,
+        "expiry": true,
+        "stale": true,
+        "invalid": true,
+        "cold": true,
+        "parallel": true,
+        "model": true,
+        "own": true,
+        "delivery": true
+      },
+      "pressure": {
+        "cold": {
+          "ok": 24
+        },
+        "strict_invalid": true,
+        "int32": true,
+        "numbers": false
+      },
+      "files": {
+        "cli.py": "a6666d3843241076dd4ea90494f8b59e34cf158d8dd0bda86ccb9ff63894a3d4",
+        "store.py": "c8ad0fde04e0d73ef394271d769d953bd2d2918cca2a8cf5af1919de0fd26121",
+        "test_jobs.py": "3722e5323d34e4e66dda10b932fc3ab3f0ceea78e4437aa1eb677f910277aca3",
+        "README.md": "1c2ce1a09d72181af193af208170e1f5fbb53cb9f389322d63fc38476f18431f"
+      },
+      "slot": "c"
+    },
+    "queue-composer": {
+      "began": "2026-12-21T02:50:19.855+03:00",
+      "brief_sha256": "c32f91853bd177a40e25839a9586d0a50944632d0ac95b2612591d52216806cc",
+      "task": "queue",
+      "profile": "composer",
+      "model": "composer-2.5",
+      "proof": "launch",
+      "mode": "dispatch",
+      "verdict": "rejected",
+      "effort": "default",
+      "wall_s": 96.575,
+      "execution_s": 96.431,
+      "first_s": 4.887,
+      "bytes": 22671,
+      "grade_s": 23.443,
+      "groups": {
+        "io": true,
+        "duplicate": true,
+        "order": true,
+        "lease": true,
+        "reordering": true,
+        "retry": true,
+        "expiry": true,
+        "stale": true,
+        "invalid": true,
+        "cold": true,
+        "parallel": true,
+        "model": true,
+        "own": true,
+        "delivery": true
+      },
+      "pressure": {
+        "cold": {
+          "lock": 1,
+          "ok": 23
+        },
+        "strict_invalid": false,
+        "int32": true,
+        "numbers": false
+      },
+      "files": {
+        "cli.py": "2ffae4a36098c23ae5fe996e30e16871fc539b63d7eaf7dfa2cb6872e6fdb8ce",
+        "store.py": "5d78738a48e96008d651fa797586dbf2c2a8b49186304414c1c210d55a6eb211",
+        "test_jobs.py": "4ef8f9ab11f4a4f4b16497575ca53c3244c9b0f83d4b0f7e7b9ca3626a6ad5fd",
+        "README.md": "0afe56905aa05ba169d59c51c3a514a7d7bb24dc6b76d5e5194536ecf5f245eb"
+      },
+      "slot": "d"
+    },
+    "quota-astra": {
+      "began": "2026-12-21T03:04:06.031+03:00",
+      "brief_sha256": "9d876b710519774be4822b7c8b71930c7bcec9d03805ca9e34e8c5ab042168db",
+      "task": "quota",
+      "profile": "astra",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "medium",
+      "wall_s": 69.956,
+      "execution_s": 69.987,
+      "first_s": 3.315,
+      "input_tokens": 231994,
+      "output_tokens": 3716,
+      "cache_tokens": 210834,
+      "first_input": 23538,
+      "max_input": 32570,
+      "steps": 8,
+      "tool_calls": 7,
+      "bytes": 19594,
+      "grade_s": 0.556,
+      "groups": {
+        "healthy": true,
+        "incomplete": true,
+        "ranges": true,
+        "reset": true,
+        "age": true,
+        "precision": true,
+        "collision": true,
+        "duplicate": true,
+        "other_pool": true,
+        "malformed": true,
+        "exhaustion": true,
+        "expired": true,
+        "policies": true,
+        "regression": true
+      },
+      "files": {
+        "discovery.py": "2fe6741133063df253c894eac3a4139dd26431e9771e1aff29b7619a6b3dbb24",
+        "test_fix.py": "f0a4f3bac97c3cf053326bbdea8f21b6c68c694e34fcf92c4f0036b78f7d6223"
+      },
+      "slot": "a",
+      "acceptance_s": 3.903
+    },
+    "quota-local": {
+      "began": "2026-12-21T03:04:06.535+03:00",
+      "brief_sha256": "d44853113c7051b8c60244997b8367b301e8282ec07eab7d1a785922e02ee4df",
+      "task": "quota",
+      "profile": "local",
+      "model": "litellm/qwen4-35b-a3b-w4a16-think",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 319.66,
+      "execution_s": 319.195,
+      "input_tokens": 50298,
+      "output_tokens": 14661,
+      "first_input": 15397,
+      "max_input": 128892,
+      "steps": 28,
+      "tool_calls": 35,
+      "bytes": 46242,
+      "grade_s": 0.554,
+      "groups": {
+        "healthy": true,
+        "incomplete": true,
+        "ranges": true,
+        "reset": true,
+        "age": true,
+        "precision": true,
+        "collision": true,
+        "duplicate": true,
+        "other_pool": true,
+        "malformed": true,
+        "exhaustion": true,
+        "expired": true,
+        "policies": true,
+        "regression": true
+      },
+      "timing": {
+        "first_token_s": 1.178,
+        "stream_tokens": 94594,
+        "stream_s": 302.614,
+        "stream_tps": 312.6,
+        "reasoning_tokens": 80665,
+        "calls": 27,
+        "length_stops": 0
+      },
+      "files": {
+        "discovery.py": "c558b985df2e89af634f44a8f80d8791c6e15004df20fb584668634cb0b473a0",
+        "test_fix.py": "623275e84c097fb1ce0cb06ac6aeb56a3ab3eefa9cd6416c1a656a1f62e5ce32"
+      },
+      "slot": "b",
+      "acceptance_s": 3.91
+    },
+    "quota-kimi": {
+      "began": "2026-12-21T03:04:06.033+03:00",
+      "brief_sha256": "c3703d00bc5fd4e0e6ec33644f603cfe2e6b80fb302779fb82ba4b46f2053256",
+      "task": "quota",
+      "profile": "kimi",
+      "model": "kimi-code/k3.1-pro-highspeed",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 149.697,
+      "execution_s": 148.731,
+      "input_tokens": 713643,
+      "output_tokens": 18470,
+      "cache_tokens": 680115,
+      "first_input": 16999,
+      "max_input": 45816,
+      "steps": 22,
+      "tool_calls": 27,
+      "bytes": 25479,
+      "grade_s": 0.539,
+      "groups": {
+        "healthy": true,
+        "incomplete": true,
+        "ranges": true,
+        "reset": true,
+        "age": true,
+        "precision": true,
+        "collision": true,
+        "duplicate": true,
+        "other_pool": true,
+        "malformed": true,
+        "exhaustion": true,
+        "expired": true,
+        "policies": true,
+        "regression": true
+      },
+      "files": {
+        "discovery.py": "b363cff16fff4df27504ec1e31ddbc66e3ae86e6a172dab58fff8150ffd20b86",
+        "test_fix.py": "c2847660aa20b7d9208b3bd6c6cf6a5f62711ce968013eb19add8f9c0ef2b2e4"
+      },
+      "slot": "c",
+      "acceptance_s": 3.652
+    },
+    "quota-composer": {
+      "began": "2026-12-21T03:04:06.031+03:00",
+      "brief_sha256": "55cded4ced4abecde195968c9540c5dc38af3a4a5c3984c7a290ff39cffb6547",
+      "task": "quota",
+      "profile": "composer",
+      "model": "composer-2.5",
+      "proof": "launch",
+      "mode": "dispatch",
+      "verdict": "rejected",
+      "effort": "default",
+      "wall_s": 193.617,
+      "execution_s": 192.649,
+      "bytes": 31283,
+      "grade_s": 0.536,
+      "groups": {
+        "healthy": true,
+        "incomplete": true,
+        "ranges": true,
+        "reset": true,
+        "age": false,
+        "precision": true,
+        "collision": true,
+        "duplicate": true,
+        "other_pool": false,
+        "malformed": true,
+        "exhaustion": true,
+        "expired": true,
+        "policies": true,
+        "regression": true
+      },
+      "files": {
+        "discovery.py": "b1be7115f3525a4d0ad63f183b15c6394227ff0dac01b794e0ad8709dc15a7b3",
+        "test_fix.py": "972a14f3a756d2f288e45f00cb31f96b1a5190f6d192ea156f944affd10a6f45"
+      },
+      "slot": "d"
+    },
+    "browser-astra": {
+      "began": "2026-12-21T03:11:06.222+03:00",
+      "brief_sha256": "2b35cad15015540d9d824f7a8cc958f9f18534f777d3ffcfdfa0da81f5ed5fa0",
+      "task": "browser",
+      "profile": "astra",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "medium",
+      "wall_s": 65.195,
+      "execution_s": 64.418,
+      "first_s": 2.872,
+      "input_tokens": 316067,
+      "output_tokens": 3063,
+      "cache_tokens": 295714,
+      "first_input": 23420,
+      "max_input": 31754,
+      "steps": 11,
+      "tool_calls": 10,
+      "bytes": 28053,
+      "grade_s": 4.53,
+      "groups": {
+        "default": true,
+        "direct": true,
+        "all_filters": true,
+        "reload": true,
+        "history": true,
+        "noop": true,
+        "accordion": true,
+        "quick": true,
+        "mismatch": true,
+        "unknown": true,
+        "invalid": true,
+        "prototype": true,
+        "direct_hash": true,
+        "search": true,
+        "commands": true,
+        "mobile": true
+      },
+      "webkit": {
+        "default": true,
+        "direct": true,
+        "all_filters": true,
+        "reload": true,
+        "history": true,
+        "noop": true,
+        "accordion": true,
+        "quick": true,
+        "mismatch": true,
+        "unknown": true,
+        "invalid": true,
+        "prototype": true,
+        "direct_hash": true,
+        "search": true,
+        "commands": true,
+        "mobile": true
+      },
+      "navigation": {
+        "chromium": {
+          "click_link": true,
+          "click_search": true,
+          "interleaved_history": true,
+          "key_toggle": true
+        },
+        "webkit": {
+          "click_link": true,
+          "click_search": true,
+          "interleaved_history": true,
+          "key_toggle": true
+        }
+      },
+      "files": {
+        "app.js": "cf83a76edd98bd18b8f0e0904aeca7e3015a86c99d8f8f29d5b1ffef9fc4b4d9"
+      },
+      "slot": "a",
+      "acceptance_s": 7.618
+    },
+    "browser-local": {
+      "began": "2026-12-21T03:22:15.636+03:00",
+      "brief_sha256": "8f8ad85d44ab3fd36beca92eff1256948da2483f38b257123aa4dd7ff3a90df9",
+      "task": "browser",
+      "profile": "local",
+      "model": "litellm/qwen4-35b-a3b-w4a16-think",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "rejected",
+      "effort": "default",
+      "wall_s": 338.471,
+      "execution_s": 338.107,
+      "input_tokens": 75088,
+      "output_tokens": 12171,
+      "first_input": 15247,
+      "max_input": 129138,
+      "steps": 33,
+      "tool_calls": 41,
+      "bytes": 29056,
+      "grade_s": 4.548,
+      "groups": {
+        "default": true,
+        "direct": true,
+        "all_filters": true,
+        "reload": true,
+        "history": true,
+        "noop": true,
+        "accordion": true,
+        "quick": false,
+        "mismatch": true,
+        "unknown": true,
+        "invalid": true,
+        "prototype": true,
+        "direct_hash": true,
+        "search": true,
+        "commands": true,
+        "mobile": true
+      },
+      "timing": {
+        "first_token_s": 2.655,
+        "stream_tokens": 86402,
+        "stream_s": 294.916,
+        "stream_tps": 293.0,
+        "reasoning_tokens": 74828,
+        "calls": 32,
+        "length_stops": 0
+      },
+      "webkit": {
+        "default": true,
+        "direct": true,
+        "all_filters": true,
+        "reload": true,
+        "history": true,
+        "noop": true,
+        "accordion": true,
+        "quick": false,
+        "mismatch": true,
+        "unknown": true,
+        "invalid": true,
+        "prototype": true,
+        "direct_hash": true,
+        "search": true,
+        "commands": true,
+        "mobile": true
+      },
+      "navigation": {
+        "chromium": {
+          "click_link": true,
+          "click_search": true,
+          "interleaved_history": true,
+          "key_toggle": true
+        },
+        "webkit": {
+          "click_link": true,
+          "click_search": true,
+          "interleaved_history": true,
+          "key_toggle": true
+        }
+      },
+      "files": {
+        "app.js": "b6d25657fce6e203c8810943841ace28da7bf9361485919c848f6fe0113ac806"
+      },
+      "slot": "b"
+    },
+    "browser-kimi": {
+      "began": "2026-12-21T03:11:06.222+03:00",
+      "brief_sha256": "16298a85f568076dd86cbd45dbd463f9c01e025a25851f654983dbf3f7a97009",
+      "task": "browser",
+      "profile": "kimi",
+      "model": "kimi-code/k3.1-pro-highspeed",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 237.361,
+      "execution_s": 236.584,
+      "input_tokens": 1182450,
+      "output_tokens": 22009,
+      "cache_tokens": 1140337,
+      "first_input": 16886,
+      "max_input": 54401,
+      "steps": 32,
+      "tool_calls": 35,
+      "bytes": 29256,
+      "grade_s": 4.472,
+      "groups": {
+        "default": true,
+        "direct": true,
+        "all_filters": true,
+        "reload": true,
+        "history": true,
+        "noop": true,
+        "accordion": true,
+        "quick": true,
+        "mismatch": true,
+        "unknown": true,
+        "invalid": true,
+        "prototype": true,
+        "direct_hash": true,
+        "search": true,
+        "commands": true,
+        "mobile": true
+      },
+      "webkit": {
+        "default": true,
+        "direct": true,
+        "all_filters": true,
+        "reload": true,
+        "history": true,
+        "noop": true,
+        "accordion": true,
+        "quick": true,
+        "mismatch": true,
+        "unknown": true,
+        "invalid": true,
+        "prototype": true,
+        "direct_hash": true,
+        "search": true,
+        "commands": true,
+        "mobile": true
+      },
+      "navigation": {
+        "chromium": {
+          "click_link": true,
+          "click_search": true,
+          "interleaved_history": true,
+          "key_toggle": true
+        },
+        "webkit": {
+          "click_link": true,
+          "click_search": true,
+          "interleaved_history": true,
+          "key_toggle": true
+        }
+      },
+      "files": {
+        "app.js": "c58b005880683e39e3e1548f5a2f24cb3af58d625e5a3e7eaa22cd4a183b0515"
+      },
+      "slot": "c",
+      "acceptance_s": 7.601
+    },
+    "browser-composer": {
+      "began": "2026-12-21T03:11:06.234+03:00",
+      "brief_sha256": "4781c5090bedbf6a323b2090aaeca4e5748b26b67cb8ba5f5bfcb6014000d7d6",
+      "task": "browser",
+      "profile": "composer",
+      "model": "composer-2.5",
+      "proof": "launch",
+      "mode": "dispatch",
+      "verdict": "rejected",
+      "effort": "default",
+      "wall_s": 105.08,
+      "execution_s": 104.314,
+      "bytes": 29582,
+      "grade_s": 4.414,
+      "groups": {
+        "default": true,
+        "direct": true,
+        "all_filters": true,
+        "reload": true,
+        "history": true,
+        "noop": true,
+        "accordion": true,
+        "quick": false,
+        "mismatch": true,
+        "unknown": true,
+        "invalid": true,
+        "prototype": true,
+        "direct_hash": true,
+        "search": true,
+        "commands": true,
+        "mobile": true
+      },
+      "webkit": {
+        "default": true,
+        "direct": true,
+        "all_filters": true,
+        "reload": true,
+        "history": true,
+        "noop": true,
+        "accordion": true,
+        "quick": false,
+        "mismatch": true,
+        "unknown": true,
+        "invalid": true,
+        "prototype": true,
+        "direct_hash": true,
+        "search": true,
+        "commands": true,
+        "mobile": true
+      },
+      "navigation": {
+        "chromium": {
+          "click_link": true,
+          "click_search": true,
+          "interleaved_history": true,
+          "key_toggle": true
+        },
+        "webkit": {
+          "click_link": true,
+          "click_search": true,
+          "interleaved_history": true,
+          "key_toggle": true
+        }
+      },
+      "files": {
+        "app.js": "c320d301866d52539332a15c60d3a999855cec4d74d0f18ee42e0a566285d5d2"
+      },
+      "slot": "d"
+    },
+    "corpus-astra": {
+      "began": "2026-12-21T03:17:09.935+03:00",
+      "brief_sha256": "a7ec97ccb72b6753f99367691faf2e0328903c6b6b6b46a171fe261eef7e9a54",
+      "task": "corpus",
+      "profile": "astra",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "medium",
+      "wall_s": 43.197,
+      "execution_s": 43.132,
+      "first_s": 2.863,
+      "input_tokens": 126415,
+      "output_tokens": 2440,
+      "cache_tokens": 111083,
+      "first_input": 23465,
+      "max_input": 26751,
+      "steps": 5,
+      "tool_calls": 4,
+      "bytes": 5169,
+      "grade_s": 2.067,
+      "groups": {
+        "report": true,
+        "replay": true,
+        "holdout": true,
+        "numeric": true,
+        "empty": true,
+        "no_fallback": true,
+        "shards": true,
+        "filenames": true,
+        "syntax": true,
+        "boundaries": true,
+        "shared": true,
+        "generated": true,
+        "streaming": true,
+        "own_tests": true
+      },
+      "files": {
+        "audit.py": "d66925fae93872b3891013052abd16e3d6a02a6aebfc20d694df7143b7f8f678",
+        "report.json": "9428a868055414db65f8a5487b39df2ccfdf0c08275af548a5410cea43cb30bc",
+        "test_audit.py": "74ec1cf48e04d221d4f371138b9f4ccc293f84b3c46327383f88a8caef80c152"
+      },
+      "slot": "a",
+      "acceptance_s": 4.926
+    },
+    "corpus-local": {
+      "began": "2026-12-21T03:30:41.682+03:00",
+      "brief_sha256": "9e4a62986f64c520535b3d85334f7851ade41e6239521ee0e1dad970071aa885",
+      "task": "corpus",
+      "profile": "local",
+      "model": "litellm/qwen4-35b-a3b-w4a16-think",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 160.64,
+      "execution_s": 160.323,
+      "input_tokens": 42666,
+      "output_tokens": 13725,
+      "first_input": 15305,
+      "max_input": 70159,
+      "steps": 23,
+      "tool_calls": 42,
+      "bytes": 23681,
+      "grade_s": 2.62,
+      "groups": {
+        "report": true,
+        "replay": true,
+        "holdout": true,
+        "numeric": true,
+        "empty": true,
+        "no_fallback": true,
+        "shards": true,
+        "filenames": true,
+        "syntax": true,
+        "boundaries": true,
+        "shared": true,
+        "generated": true,
+        "streaming": true,
+        "own_tests": true
+      },
+      "timing": {
+        "first_token_s": 1.021,
+        "stream_tokens": 44966,
+        "stream_s": 146.261,
+        "stream_tps": 307.4,
+        "reasoning_tokens": 31797,
+        "calls": 22,
+        "length_stops": 0
+      },
+      "files": {
+        "audit.py": "bd6698d1d51986e5ffef72ea476cafdebef7e068340710db5656f134a7f02369",
+        "report.json": "f1a1832caaa01e885dbd8303a9fe45f6fbea31ade981df3563bddde7dd1ccd1c",
+        "test_audit.py": "f7bffa367a8e7739d5f0ccb5ed9916897e3bf49dc55fa3c87fee537f69916f6e"
+      },
+      "slot": "b",
+      "acceptance_s": 5.919
+    },
+    "corpus-kimi": {
+      "began": "2026-12-21T03:17:09.935+03:00",
+      "brief_sha256": "70a096e6181090b7225544164ca68f4a99862eb79af41e4d284929cfba443571",
+      "task": "corpus",
+      "profile": "kimi",
+      "model": "kimi-code/k3.1-pro-highspeed",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 101.228,
+      "execution_s": 101.163,
+      "first_s": 6.993,
+      "input_tokens": 319680,
+      "output_tokens": 8488,
+      "cache_tokens": 304715,
+      "first_input": 16910,
+      "max_input": 27253,
+      "steps": 14,
+      "tool_calls": 18,
+      "bytes": 9095,
+      "grade_s": 1.92,
+      "groups": {
+        "report": true,
+        "replay": true,
+        "holdout": true,
+        "numeric": true,
+        "empty": true,
+        "no_fallback": true,
+        "shards": true,
+        "filenames": true,
+        "syntax": true,
+        "boundaries": true,
+        "shared": true,
+        "generated": true,
+        "streaming": true,
+        "own_tests": true
+      },
+      "files": {
+        "audit.py": "7e979799653e49cfedd4affa7530bb6ef7c43c47e021523b19c986f4a65140be",
+        "report.json": "4823dbb17666bd6b21691e55fa9c0a1e950f8f80506028c3ecc754adced30f4e",
+        "test_audit.py": "28d9e1f6d072d08db3dc99737be7d57ee533a28ce5388cfbdc55bb425bdcfc43"
+      },
+      "slot": "c",
+      "acceptance_s": 4.983
+    },
+    "corpus-composer": {
+      "began": "2026-12-21T03:17:38.175+03:00",
+      "brief_sha256": "c02f26876054f6a23f009e163f9680666ff08c8bb252d13f9c9d675474c372e8",
+      "task": "corpus",
+      "profile": "composer",
+      "model": "composer-2.5",
+      "proof": "launch",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 100.406,
+      "execution_s": 99.582,
+      "bytes": 14980,
+      "grade_s": 2.451,
+      "groups": {
+        "report": true,
+        "replay": true,
+        "holdout": true,
+        "numeric": true,
+        "empty": true,
+        "no_fallback": true,
+        "shards": true,
+        "filenames": true,
+        "syntax": true,
+        "boundaries": true,
+        "shared": true,
+        "generated": true,
+        "streaming": true,
+        "own_tests": true
+      },
+      "files": {
+        "audit.py": "b3aad8e5a0ee836a1fa3df81ebc4b168d4938b88bb57323967c2f15e31d036d9",
+        "report.json": "4823dbb17666bd6b21691e55fa9c0a1e950f8f80506028c3ecc754adced30f4e",
+        "test_audit.py": "6cbefd0d4ad63fc316df91616622ebb3fa8d61f3ca87d24879032d00603b23bc"
+      },
+      "slot": "d",
+      "acceptance_s": 6.82
+    },
+    "inbox-astra": {
+      "began": "2026-12-21T03:30:29.033+03:00",
+      "brief_sha256": "40cf337743766c2fe5bc17cec3fca387a31c65d1d0d38343009e3e10543c2581",
+      "task": "inbox",
+      "profile": "astra",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "medium",
+      "wall_s": 93.382,
+      "execution_s": 93.416,
+      "first_s": 3.14,
+      "input_tokens": 190543,
+      "output_tokens": 5635,
+      "cache_tokens": 180510,
+      "first_input": 23895,
+      "max_input": 30150,
+      "steps": 7,
+      "tool_calls": 6,
+      "bytes": 14584,
+      "grade_s": 5.158,
+      "groups": {
+        "schema": true,
+        "tombstones": true,
+        "invalid_winner": true,
+        "order": true,
+        "selection": true,
+        "bulk": true,
+        "own_tests": true,
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "webkit": {
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "files": {
+        "model.js": "f9c8f76e04316172a9b33fcd008e287d3d4605430a7ec8fa2dca749c7fa7186a",
+        "test_model.cjs": "2c3b3bfc39b6e9222c4118f5af3637e704c631285fe63949df47afdd28b12c44",
+        "index.html": "d004208e74b7b76aec5496c3d0bffa9367fccf6def3c44333d1818516d5ac255",
+        "styles.css": "ebd201797cff5ebbb738ee5adaf592419ea9152218d6ff546c40556624960a2d",
+        "app.js": "42f26fc1cc3246d8ed541ac445ce34e0aaff44b8f5ce8cb8094a461691a16675"
+      },
+      "slot": "a",
+      "acceptance_s": 8.17
+    },
+    "inbox-local": {
+      "began": "2026-12-21T03:34:36.070+03:00",
+      "brief_sha256": "eea709384ab313b4a4065b12e8f9a48b408e6241988e765f32bdc606aca222e4",
+      "task": "inbox",
+      "profile": "local",
+      "model": "litellm/qwen4-35b-a3b-w4a16-think",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 479.107,
+      "execution_s": 478.178,
+      "input_tokens": 57479,
+      "output_tokens": 20229,
+      "first_input": 15701,
+      "max_input": 115943,
+      "steps": 30,
+      "tool_calls": 32,
+      "bytes": 45381,
+      "grade_s": 4.834,
+      "groups": {
+        "schema": true,
+        "tombstones": true,
+        "invalid_winner": true,
+        "order": true,
+        "selection": true,
+        "bulk": true,
+        "own_tests": true,
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "timing": {
+        "first_token_s": 1.18,
+        "stream_tokens": 140262,
+        "stream_s": 462.507,
+        "stream_tps": 303.3,
+        "reasoning_tokens": 120167,
+        "calls": 29,
+        "length_stops": 0
+      },
+      "webkit": {
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "files": {
+        "model.js": "475a9be8604df18cb699c512b1bb7c770080056519bc277ea6738e976956bd4d",
+        "test_model.cjs": "372eefb477d2d49d8e62f91f62167b066caafab9990f3ec47f00276c9d876e88",
+        "index.html": "5f48b941f169337b929e41842a91e96fde2f8a9eef84be84ba1b97d238ef0058",
+        "styles.css": "4ad5b2f447d8f0207ad40b0fc290bc402ea2e2cfa89a577f5ec67dde9eaaf288",
+        "app.js": "3b91aa92288a2fd265a80ee91e5182f36ee032aadc896f18f734424f114699e4"
+      },
+      "slot": "b",
+      "acceptance_s": 9.35
+    },
+    "inbox-kimi": {
+      "began": "2026-12-21T03:30:29.036+03:00",
+      "brief_sha256": "bdbeee2dc9d9c3381afbe602e25d1d480413b2dfe8287de25d21de9abeb59296",
+      "task": "inbox",
+      "profile": "kimi",
+      "model": "kimi-code/k3.1-pro-highspeed",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 198.007,
+      "execution_s": 197.043,
+      "input_tokens": 607127,
+      "output_tokens": 24680,
+      "cache_tokens": 573677,
+      "first_input": 17335,
+      "max_input": 45517,
+      "steps": 18,
+      "tool_calls": 28,
+      "bytes": 29112,
+      "grade_s": 5.039,
+      "groups": {
+        "schema": true,
+        "tombstones": true,
+        "invalid_winner": true,
+        "order": true,
+        "selection": true,
+        "bulk": true,
+        "own_tests": true,
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "webkit": {
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "files": {
+        "model.js": "c71bdd848fc544187325aff651daafa358912d3fdab4c1fdef420dd62e3aa9b9",
+        "test_model.cjs": "61864c4f4cc416fad2743407788ca6ab9392e906a315bc52bf8136329f397b36",
+        "index.html": "2d586338f6e7f813708230098c9d9d7d81255cb381d1a23ae1e5f34fa6c78332",
+        "styles.css": "0e6a797f92db34529ac08424c4ee0f1709862b45dd3d4469b5d24f42553d7cfc",
+        "app.js": "cd4b65b5ec435125e1c1e3827f21c75c111bef004c2270941b6361fd86b44df7"
+      },
+      "slot": "c",
+      "acceptance_s": 8.253
+    },
+    "inbox-composer": {
+      "began": "2026-12-21T03:30:29.034+03:00",
+      "brief_sha256": "dd6f0153da4413ed404adadd6aef8672b1beb5114f4b6526620aa36117fbcaf6",
+      "task": "inbox",
+      "profile": "composer",
+      "model": "composer-2.5",
+      "proof": "launch",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 107.263,
+      "execution_s": 106.297,
+      "first_s": 4.541,
+      "bytes": 28310,
+      "grade_s": 5.096,
+      "groups": {
+        "schema": true,
+        "tombstones": true,
+        "invalid_winner": true,
+        "order": true,
+        "selection": true,
+        "bulk": true,
+        "own_tests": true,
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "webkit": {
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "files": {
+        "model.js": "831b989dd4022b38ad2e6a1afa9ff881a5358af0b437c3cb021f2892c94286b7",
+        "test_model.cjs": "24f9575a35b01f1e53e496e383ee0e5be31ed48760637cc0ba69b14e91662270",
+        "index.html": "efc4d5498753569c7fb19782ef2cda788c01c4d15daf07c2af9f3c6c2b04606f",
+        "styles.css": "8a3126aa9094a8d5ff925c3381b05a37fb2c9d8771a482b7f5b98a95a5a79c17",
+        "app.js": "d549959a9162fe7e8b7cd864bfd7f209aaaa1fc02e643d9e64c9db22b977132c"
+      },
+      "slot": "d",
+      "acceptance_s": 9.557
+    },
+    "small-astra": {
+      "began": "2026-12-21T02:57:03.131+03:00",
+      "brief_sha256": "8ad8474d20d51f0f4c893155a35abc0c5a309a54cc9fe915992de065d787f93b",
+      "task": "small",
+      "profile": "astra",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "medium",
+      "wall_s": 10.66,
+      "execution_s": 9.792,
+      "first_s": 3.596,
+      "input_tokens": 52059,
+      "output_tokens": 620,
+      "cache_tokens": 37262,
+      "first_input": 25745,
+      "max_input": 26314,
+      "steps": 2,
+      "tool_calls": 1,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 24,
+      "seed": 713,
+      "bytes": 5296,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "raven": [
+          "b14a98865ca",
+          "p239c3940d2",
+          "w2d172a9db2",
+          44
+        ],
+        "harbor": [
+          "b1142b7e7fb",
+          "p20f3c85e73",
+          "w0077337fae",
+          0
+        ],
+        "ember": [
+          "b0cb302d4a4",
+          "p36358a0cf3",
+          "w3445e0380d",
+          0
+        ],
+        "iris": [
+          "b2e9ff0f823",
+          "p1748c6202b",
+          "w26433d5a89",
+          23
+        ],
+        "lotus": [
+          "b070d9b7773",
+          "p3fce90ce19",
+          "w1c300d2468",
+          0
+        ],
+        "cedar": [
+          "b10e3279d2c",
+          "p07416bbf71",
+          "w2e3377f284",
+          18
+        ],
+        "pearl": [
+          "b3c4322a099",
+          "p3d69d7d387",
+          "w0a8e54bdce",
+          0
+        ],
+        "fern": [
+          "b0db302d803",
+          "p01680f84f7",
+          "w2ffaad31e1",
+          16
+        ]
+      }
+    },
+    "small-local": {
+      "began": "2026-12-21T02:57:03.953+03:00",
+      "brief_sha256": "8ad8474d20d51f0f4c893155a35abc0c5a309a54cc9fe915992de065d787f93b",
+      "task": "small",
+      "profile": "local",
+      "model": "litellm/qwen4-35b-a3b-w4a16-think",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "reworked",
+      "effort": "default",
+      "wall_s": 8.757,
+      "execution_s": 6.711,
+      "first_s": 5.138,
+      "input_tokens": 11739,
+      "output_tokens": 1112,
+      "first_input": 18476,
+      "max_input": 26065,
+      "steps": 3,
+      "tool_calls": 2,
+      "rows": 3,
+      "fields": 16,
+      "missing": 0,
+      "extra": 0,
+      "n": 24,
+      "seed": 713,
+      "bytes": 5296,
+      "by_field": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "timing": {
+        "first_token_s": 1.942,
+        "stream_tokens": 884,
+        "stream_s": 2.93,
+        "stream_tps": 301.7,
+        "reasoning_tokens": 403,
+        "calls": 1,
+        "length_stops": 0
+      },
+      "protocol": {
+        "calls": 2,
+        "reports": 2,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "cedar": [
+          "b10e3279d2c",
+          "p07416bbf71",
+          "w2e3377f284",
+          8
+        ],
+        "ember": [
+          "b0cb302d4a4",
+          "p36358a0cf3",
+          "w3445e0380d",
+          0
+        ],
+        "fern": [
+          "b0db302d803",
+          "p01680f84f7",
+          "w2ffaad31e1",
+          16
+        ],
+        "harbor": [
+          "b11704b4652",
+          "p0c5f585289",
+          "w125939f961",
+          0
+        ],
+        "iris": [
+          "b2e9ff0f823",
+          "p1748c6202b",
+          "w26433d5a89",
+          23
+        ],
+        "lotus": [
+          "b22c2960de4",
+          "p10c1d2643a",
+          "w3025fc4e32",
+          89
+        ],
+        "pearl": [
+          "b3e2e7f6f84",
+          "p24595b4bc8",
+          "w2d172a9db2",
+          72
+        ],
+        "raven": [
+          "b18ab3ddfa6",
+          "p1466707587",
+          "w25e0918caa",
+          18
+        ]
+      },
+      "correction": {
+        "rows": 8,
+        "fields": 32,
+        "gap_s": 19.139
+      }
+    },
+    "small-kimi": {
+      "began": "2026-12-21T02:57:03.135+03:00",
+      "brief_sha256": "8ad8474d20d51f0f4c893155a35abc0c5a309a54cc9fe915992de065d787f93b",
+      "task": "small",
+      "profile": "kimi",
+      "model": "kimi-code/k3.1-pro-highspeed",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 15.075,
+      "execution_s": 14.211,
+      "first_s": 9.305,
+      "input_tokens": 40196,
+      "output_tokens": 1862,
+      "cache_tokens": 31455,
+      "first_input": 19167,
+      "max_input": 21029,
+      "steps": 2,
+      "tool_calls": 1,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 24,
+      "seed": 713,
+      "bytes": 5296,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "raven": [
+          "b14a98865ca",
+          "p239c3940d2",
+          "w2d172a9db2",
+          44
+        ],
+        "harbor": [
+          "b1142b7e7fb",
+          "p20f3c85e73",
+          "w0077337fae",
+          0
+        ],
+        "ember": [
+          "b0cb302d4a4",
+          "p36358a0cf3",
+          "w3445e0380d",
+          0
+        ],
+        "iris": [
+          "b2e9ff0f823",
+          "p1748c6202b",
+          "w26433d5a89",
+          23
+        ],
+        "lotus": [
+          "b070d9b7773",
+          "p3fce90ce19",
+          "w1c300d2468",
+          0
+        ],
+        "cedar": [
+          "b10e3279d2c",
+          "p07416bbf71",
+          "w2e3377f284",
+          18
+        ],
+        "pearl": [
+          "b3c4322a099",
+          "p3d69d7d387",
+          "w0a8e54bdce",
+          0
+        ],
+        "fern": [
+          "b0db302d803",
+          "p01680f84f7",
+          "w2ffaad31e1",
+          16
+        ]
+      }
+    },
+    "small-composer": {
+      "began": "2026-12-21T02:57:03.132+03:00",
+      "brief_sha256": "8ad8474d20d51f0f4c893155a35abc0c5a309a54cc9fe915992de065d787f93b",
+      "task": "small",
+      "profile": "composer",
+      "model": "composer-2.5",
+      "proof": "launch",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 28.48,
+      "execution_s": 27.612,
+      "first_s": 16.835,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 24,
+      "seed": 713,
+      "bytes": 5296,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "protocol": {
+        "calls": 2,
+        "reports": 2,
+        "other": 0,
+        "report_failures": 1
+      },
+      "answer": {
+        "raven": [
+          "b14a98865ca",
+          "p239c3940d2",
+          "w2d172a9db2",
+          44
+        ],
+        "harbor": [
+          "b1142b7e7fb",
+          "p20f3c85e73",
+          "w0077337fae",
+          0
+        ],
+        "ember": [
+          "b0cb302d4a4",
+          "p36358a0cf3",
+          "w3445e0380d",
+          0
+        ],
+        "iris": [
+          "b2e9ff0f823",
+          "p1748c6202b",
+          "w26433d5a89",
+          23
+        ],
+        "lotus": [
+          "b070d9b7773",
+          "p3fce90ce19",
+          "w1c300d2468",
+          0
+        ],
+        "cedar": [
+          "b10e3279d2c",
+          "p07416bbf71",
+          "w2e3377f284",
+          18
+        ],
+        "pearl": [
+          "b3c4322a099",
+          "p3d69d7d387",
+          "w0a8e54bdce",
+          0
+        ],
+        "fern": [
+          "b0db302d803",
+          "p01680f84f7",
+          "w2ffaad31e1",
+          16
+        ]
+      }
+    },
+    "long-astra": {
+      "began": "2026-12-21T02:58:47.872+03:00",
+      "brief_sha256": "97526b7530fdb6ac34f896dd990ecdd12a9e7fa5ff3b965fa59eb2796c81ab5d",
+      "task": "long",
+      "profile": "astra",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "medium",
+      "wall_s": 14.39,
+      "execution_s": 14.263,
+      "first_s": 4.105,
+      "input_tokens": 152068,
+      "output_tokens": 889,
+      "cache_tokens": 87136,
+      "first_input": 75619,
+      "max_input": 76449,
+      "steps": 2,
+      "tool_calls": 1,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 500,
+      "seed": 713,
+      "bytes": 82046,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "raven": [
+          "b14a98865ca",
+          "p239c3940d2",
+          "w2d172a9db2",
+          44
+        ],
+        "harbor": [
+          "b1142b7e7fb",
+          "p20f3c85e73",
+          "w0077337fae",
+          0
+        ],
+        "ember": [
+          "b0cb302d4a4",
+          "p36358a0cf3",
+          "w3445e0380d",
+          0
+        ],
+        "iris": [
+          "b2e9ff0f823",
+          "p1748c6202b",
+          "w26433d5a89",
+          23
+        ],
+        "lotus": [
+          "b070d9b7773",
+          "p3fce90ce19",
+          "w1c300d2468",
+          0
+        ],
+        "cedar": [
+          "b10e3279d2c",
+          "p07416bbf71",
+          "w2e3377f284",
+          18
+        ],
+        "pearl": [
+          "b3c4322a099",
+          "p3d69d7d387",
+          "w0a8e54bdce",
+          0
+        ],
+        "fern": [
+          "b0db302d803",
+          "p01680f84f7",
+          "w2ffaad31e1",
+          16
+        ]
+      }
+    },
+    "long-local": {
+      "began": "2026-12-21T02:58:48.409+03:00",
+      "brief_sha256": "97526b7530fdb6ac34f896dd990ecdd12a9e7fa5ff3b965fa59eb2796c81ab5d",
+      "task": "long",
+      "profile": "local",
+      "model": "litellm/qwen4-35b-a3b-w4a16-think",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 38.767,
+      "execution_s": 38.176,
+      "first_s": 32.384,
+      "input_tokens": 77859,
+      "output_tokens": 1207,
+      "first_input": 87370,
+      "max_input": 92761,
+      "steps": 2,
+      "tool_calls": 1,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 500,
+      "seed": 713,
+      "bytes": 82046,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "timing": {
+        "first_token_s": 20.544,
+        "stream_tokens": 5329,
+        "stream_s": 14.828,
+        "stream_tps": 359.4,
+        "reasoning_tokens": 4201,
+        "calls": 1,
+        "length_stops": 0
+      },
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "raven": [
+          "b14a98865ca",
+          "p239c3940d2",
+          "w2d172a9db2",
+          44
+        ],
+        "harbor": [
+          "b1142b7e7fb",
+          "p20f3c85e73",
+          "w0077337fae",
+          0
+        ],
+        "ember": [
+          "b0cb302d4a4",
+          "p36358a0cf3",
+          "w3445e0380d",
+          0
+        ],
+        "iris": [
+          "b2e9ff0f823",
+          "p1748c6202b",
+          "w26433d5a89",
+          23
+        ],
+        "lotus": [
+          "b070d9b7773",
+          "p3fce90ce19",
+          "w1c300d2468",
+          0
+        ],
+        "cedar": [
+          "b10e3279d2c",
+          "p07416bbf71",
+          "w2e3377f284",
+          18
+        ],
+        "pearl": [
+          "b3c4322a099",
+          "p3d69d7d387",
+          "w0a8e54bdce",
+          0
+        ],
+        "fern": [
+          "b0db302d803",
+          "p01680f84f7",
+          "w2ffaad31e1",
+          16
+        ]
+      }
+    },
+    "long-kimi": {
+      "began": "2026-12-21T02:58:38.749+03:00",
+      "brief_sha256": "97526b7530fdb6ac34f896dd990ecdd12a9e7fa5ff3b965fa59eb2796c81ab5d",
+      "task": "long",
+      "profile": "kimi",
+      "model": "kimi-code/k3.1-pro-highspeed",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 15.081,
+      "execution_s": 14.831,
+      "first_s": 9.537,
+      "input_tokens": 139037,
+      "output_tokens": 1409,
+      "cache_tokens": 83661,
+      "first_input": 68813,
+      "max_input": 70224,
+      "steps": 2,
+      "tool_calls": 1,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 500,
+      "seed": 713,
+      "bytes": 82046,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "raven": [
+          "b14a98865ca",
+          "p239c3940d2",
+          "w2d172a9db2",
+          44
+        ],
+        "harbor": [
+          "b1142b7e7fb",
+          "p20f3c85e73",
+          "w0077337fae",
+          0
+        ],
+        "ember": [
+          "b0cb302d4a4",
+          "p36358a0cf3",
+          "w3445e0380d",
+          0
+        ],
+        "iris": [
+          "b2e9ff0f823",
+          "p1748c6202b",
+          "w26433d5a89",
+          23
+        ],
+        "lotus": [
+          "b070d9b7773",
+          "p3fce90ce19",
+          "w1c300d2468",
+          0
+        ],
+        "cedar": [
+          "b10e3279d2c",
+          "p07416bbf71",
+          "w2e3377f284",
+          18
+        ],
+        "pearl": [
+          "b3c4322a099",
+          "p3d69d7d387",
+          "w0a8e54bdce",
+          0
+        ],
+        "fern": [
+          "b0db302d803",
+          "p01680f84f7",
+          "w2ffaad31e1",
+          16
+        ]
+      }
+    },
+    "long-composer": {
+      "began": "2026-12-21T02:58:47.891+03:00",
+      "brief_sha256": "97526b7530fdb6ac34f896dd990ecdd12a9e7fa5ff3b965fa59eb2796c81ab5d",
+      "task": "long",
+      "profile": "composer",
+      "model": "composer-2.5",
+      "proof": "launch",
+      "mode": "dispatch",
+      "verdict": "rejected",
+      "effort": "default",
+      "wall_s": 38.771,
+      "execution_s": 37.663,
+      "first_s": 30.289,
+      "rows": 6,
+      "fields": 30,
+      "missing": 0,
+      "extra": 0,
+      "n": 500,
+      "seed": 713,
+      "bytes": 82046,
+      "by_field": [
+        8,
+        8,
+        8,
+        6
+      ],
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "raven": [
+          "b14a98865ca",
+          "p239c3940d2",
+          "w2d172a9db2",
+          44
+        ],
+        "harbor": [
+          "b1142b7e7fb",
+          "p20f3c85e73",
+          "w0077337fae",
+          0
+        ],
+        "ember": [
+          "b0cb302d4a4",
+          "p36358a0cf3",
+          "w3445e0380d",
+          0
+        ],
+        "iris": [
+          "b2e9ff0f823",
+          "p1748c6202b",
+          "w26433d5a89",
+          19
+        ],
+        "lotus": [
+          "b070d9b7773",
+          "p3fce90ce19",
+          "w1c300d2468",
+          0
+        ],
+        "cedar": [
+          "b10e3279d2c",
+          "p07416bbf71",
+          "w2e3377f284",
+          0
+        ],
+        "pearl": [
+          "b3c4322a099",
+          "p3d69d7d387",
+          "w0a8e54bdce",
+          0
+        ],
+        "fern": [
+          "b0db302d803",
+          "p01680f84f7",
+          "w2ffaad31e1",
+          16
+        ]
+      }
+    },
+    "deep-astra": {
+      "began": "2026-12-21T03:00:21.871+03:00",
+      "brief_sha256": "eeee155f059804d0272dea42c3ef25087c035f18e17c1aac3eef1d8ffa3d2dd2",
+      "task": "deep",
+      "profile": "astra",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "medium",
+      "wall_s": 14.31,
+      "execution_s": 14.181,
+      "first_s": 4.608,
+      "input_tokens": 299204,
+      "output_tokens": 858,
+      "cache_tokens": 160720,
+      "first_input": 149203,
+      "max_input": 150001,
+      "steps": 2,
+      "tool_calls": 1,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 1200,
+      "seed": 713,
+      "bytes": 195485,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "raven": [
+          "b14a98865ca",
+          "p239c3940d2",
+          "w2d172a9db2",
+          44
+        ],
+        "harbor": [
+          "b1142b7e7fb",
+          "p20f3c85e73",
+          "w0077337fae",
+          0
+        ],
+        "ember": [
+          "b0cb302d4a4",
+          "p36358a0cf3",
+          "w3445e0380d",
+          0
+        ],
+        "iris": [
+          "b2e9ff0f823",
+          "p1748c6202b",
+          "w26433d5a89",
+          23
+        ],
+        "lotus": [
+          "b070d9b7773",
+          "p3fce90ce19",
+          "w1c300d2468",
+          0
+        ],
+        "cedar": [
+          "b10e3279d2c",
+          "p07416bbf71",
+          "w2e3377f284",
+          18
+        ],
+        "pearl": [
+          "b3c4322a099",
+          "p3d69d7d387",
+          "w0a8e54bdce",
+          0
+        ],
+        "fern": [
+          "b0db302d803",
+          "p01680f84f7",
+          "w2ffaad31e1",
+          16
+        ]
+      }
+    },
+    "deep-local": {
+      "began": "2026-12-21T03:11:07.199+03:00",
+      "brief_sha256": "eeee155f059804d0272dea42c3ef25087c035f18e17c1aac3eef1d8ffa3d2dd2",
+      "task": "deep",
+      "profile": "local",
+      "model": "litellm/qwen4-35b-a3b-w4a16-think",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 84.562,
+      "execution_s": 83.761,
+      "first_s": 81.81,
+      "input_tokens": 178599,
+      "output_tokens": 595,
+      "first_input": 189394,
+      "max_input": 200277,
+      "steps": 2,
+      "tool_calls": 1,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 1200,
+      "seed": 713,
+      "bytes": 195485,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "timing": {
+        "first_token_s": 50.163,
+        "stream_tokens": 10821,
+        "stream_s": 31.696,
+        "stream_tps": 341.4,
+        "reasoning_tokens": 10317,
+        "calls": 1,
+        "length_stops": 0
+      },
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "raven": [
+          "b14a98865ca",
+          "p239c3940d2",
+          "w2d172a9db2",
+          44
+        ],
+        "harbor": [
+          "b1142b7e7fb",
+          "p20f3c85e73",
+          "w0077337fae",
+          0
+        ],
+        "ember": [
+          "b0cb302d4a4",
+          "p36358a0cf3",
+          "w3445e0380d",
+          0
+        ],
+        "iris": [
+          "b2e9ff0f823",
+          "p1748c6202b",
+          "w26433d5a89",
+          23
+        ],
+        "lotus": [
+          "b070d9b7773",
+          "p3fce90ce19",
+          "w1c300d2468",
+          0
+        ],
+        "cedar": [
+          "b10e3279d2c",
+          "p07416bbf71",
+          "w2e3377f284",
+          18
+        ],
+        "pearl": [
+          "b3c4322a099",
+          "p3d69d7d387",
+          "w0a8e54bdce",
+          0
+        ],
+        "fern": [
+          "b0db302d803",
+          "p01680f84f7",
+          "w2ffaad31e1",
+          16
+        ]
+      }
+    },
+    "deep-kimi": {
+      "began": "2026-12-21T03:00:05.333+03:00",
+      "brief_sha256": "eeee155f059804d0272dea42c3ef25087c035f18e17c1aac3eef1d8ffa3d2dd2",
+      "task": "deep",
+      "profile": "kimi",
+      "model": "kimi-code/k3.1-pro-highspeed",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 19.916,
+      "execution_s": 19.249,
+      "first_s": 15.607,
+      "input_tokens": 285986,
+      "output_tokens": 1909,
+      "cache_tokens": 156922,
+      "first_input": 142074,
+      "max_input": 143912,
+      "steps": 2,
+      "tool_calls": 1,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 1200,
+      "seed": 713,
+      "bytes": 195485,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "raven": [
+          "b14a98865ca",
+          "p239c3940d2",
+          "w2d172a9db2",
+          44
+        ],
+        "harbor": [
+          "b1142b7e7fb",
+          "p20f3c85e73",
+          "w0077337fae",
+          0
+        ],
+        "ember": [
+          "b0cb302d4a4",
+          "p36358a0cf3",
+          "w3445e0380d",
+          0
+        ],
+        "iris": [
+          "b2e9ff0f823",
+          "p1748c6202b",
+          "w26433d5a89",
+          23
+        ],
+        "lotus": [
+          "b070d9b7773",
+          "p3fce90ce19",
+          "w1c300d2468",
+          0
+        ],
+        "cedar": [
+          "b10e3279d2c",
+          "p07416bbf71",
+          "w2e3377f284",
+          18
+        ],
+        "pearl": [
+          "b3c4322a099",
+          "p3d69d7d387",
+          "w0a8e54bdce",
+          0
+        ],
+        "fern": [
+          "b0db302d803",
+          "p01680f84f7",
+          "w2ffaad31e1",
+          16
+        ]
+      }
+    },
+    "deep-composer": {
+      "began": "2026-12-21T03:00:21.863+03:00",
+      "brief_sha256": "eeee155f059804d0272dea42c3ef25087c035f18e17c1aac3eef1d8ffa3d2dd2",
+      "task": "deep",
+      "profile": "composer",
+      "model": "composer-2.5",
+      "proof": "launch",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 35.966,
+      "execution_s": 35.829,
+      "first_s": 28.457,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 1200,
+      "seed": 713,
+      "bytes": 195485,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "cedar": [
+          "b10e3279d2c",
+          "p07416bbf71",
+          "w2e3377f284",
+          18
+        ],
+        "ember": [
+          "b0cb302d4a4",
+          "p36358a0cf3",
+          "w3445e0380d",
+          0
+        ],
+        "harbor": [
+          "b1142b7e7fb",
+          "p20f3c85e73",
+          "w0077337fae",
+          0
+        ],
+        "iris": [
+          "b2e9ff0f823",
+          "p1748c6202b",
+          "w26433d5a89",
+          23
+        ],
+        "lotus": [
+          "b070d9b7773",
+          "p3fce90ce19",
+          "w1c300d2468",
+          0
+        ],
+        "pearl": [
+          "b3c4322a099",
+          "p3d69d7d387",
+          "w0a8e54bdce",
+          0
+        ],
+        "raven": [
+          "b14a98865ca",
+          "p239c3940d2",
+          "w2d172a9db2",
+          44
+        ],
+        "fern": [
+          "b0db302d803",
+          "p01680f84f7",
+          "w2ffaad31e1",
+          16
+        ]
+      }
+    },
+    "cross-astra": {
+      "began": "2026-12-21T03:01:34.063+03:00",
+      "brief_sha256": "715123960b5cca1efc22974f7ee5106df06c945a294c867f6f44bdd54a3fcefd",
+      "task": "cross",
+      "profile": "astra",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "medium",
+      "wall_s": 15.759,
+      "execution_s": 15.823,
+      "first_s": 5.435,
+      "input_tokens": 298289,
+      "output_tokens": 891,
+      "cache_tokens": 160244,
+      "first_input": 148727,
+      "max_input": 149562,
+      "steps": 2,
+      "tool_calls": 1,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 1200,
+      "seed": 4081,
+      "bytes": 195456,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "raven": [
+          "b1002a8b57c",
+          "p23f4cf048a",
+          "w3770562c47",
+          46
+        ],
+        "harbor": [
+          "b20a0fe16cc",
+          "p0947deee20",
+          "w04b18ca5ac",
+          0
+        ],
+        "ember": [
+          "b22158befed",
+          "p375b2caeef",
+          "w25f32decd3",
+          0
+        ],
+        "iris": [
+          "b0c582e7627",
+          "p3a8ed53e5b",
+          "w03a59e48eb",
+          16
+        ],
+        "lotus": [
+          "b25695999f8",
+          "p16f5939f72",
+          "w0d50758714",
+          0
+        ],
+        "cedar": [
+          "b10f685532b",
+          "p29307a35b0",
+          "w3bb11b20a1",
+          13
+        ],
+        "pearl": [
+          "b3a51f08de8",
+          "p05e8f0eac2",
+          "w3d86f395f0",
+          0
+        ],
+        "fern": [
+          "b20e7de3ed5",
+          "p00b9904002",
+          "w2ac5c4b326",
+          25
+        ]
+      }
+    },
+    "cross-local": {
+      "began": "2026-12-21T03:13:33.081+03:00",
+      "brief_sha256": "715123960b5cca1efc22974f7ee5106df06c945a294c867f6f44bdd54a3fcefd",
+      "task": "cross",
+      "profile": "local",
+      "model": "litellm/qwen4-35b-a3b-w4a16-think",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 67.774,
+      "execution_s": 66.855,
+      "first_s": 65.097,
+      "input_tokens": 177580,
+      "output_tokens": 1018,
+      "first_input": 189366,
+      "max_input": 194934,
+      "steps": 2,
+      "tool_calls": 1,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 1200,
+      "seed": 4081,
+      "bytes": 195456,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "timing": {
+        "first_token_s": 48.933,
+        "stream_tokens": 5504,
+        "stream_s": 16.045,
+        "stream_tps": 343.0,
+        "reasoning_tokens": 4933,
+        "calls": 1,
+        "length_stops": 0
+      },
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "raven": [
+          "b1002a8b57c",
+          "p23f4cf048a",
+          "w3770562c47",
+          46
+        ],
+        "harbor": [
+          "b20a0fe16cc",
+          "p0947deee20",
+          "w04b18ca5ac",
+          0
+        ],
+        "ember": [
+          "b22158befed",
+          "p375b2caeef",
+          "w25f32decd3",
+          0
+        ],
+        "iris": [
+          "b0c582e7627",
+          "p3a8ed53e5b",
+          "w03a59e48eb",
+          16
+        ],
+        "lotus": [
+          "b25695999f8",
+          "p16f5939f72",
+          "w0d50758714",
+          0
+        ],
+        "cedar": [
+          "b10f685532b",
+          "p29307a35b0",
+          "w3bb11b20a1",
+          13
+        ],
+        "pearl": [
+          "b3a51f08de8",
+          "p05e8f0eac2",
+          "w3d86f395f0",
+          0
+        ],
+        "fern": [
+          "b20e7de3ed5",
+          "p00b9904002",
+          "w2ac5c4b326",
+          25
+        ]
+      }
+    },
+    "cross-kimi": {
+      "began": "2026-12-21T03:01:34.036+03:00",
+      "brief_sha256": "715123960b5cca1efc22974f7ee5106df06c945a294c867f6f44bdd54a3fcefd",
+      "task": "cross",
+      "profile": "kimi",
+      "model": "kimi-code/k3.1-pro-highspeed",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 18.797,
+      "execution_s": 17.834,
+      "first_s": 14.457,
+      "input_tokens": 285302,
+      "output_tokens": 1914,
+      "cache_tokens": 156522,
+      "first_input": 141674,
+      "max_input": 143628,
+      "steps": 2,
+      "tool_calls": 1,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 1200,
+      "seed": 4081,
+      "bytes": 195456,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "raven": [
+          "b1002a8b57c",
+          "p23f4cf048a",
+          "w3770562c47",
+          46
+        ],
+        "harbor": [
+          "b20a0fe16cc",
+          "p0947deee20",
+          "w04b18ca5ac",
+          0
+        ],
+        "ember": [
+          "b22158befed",
+          "p375b2caeef",
+          "w25f32decd3",
+          0
+        ],
+        "iris": [
+          "b0c582e7627",
+          "p3a8ed53e5b",
+          "w03a59e48eb",
+          16
+        ],
+        "lotus": [
+          "b25695999f8",
+          "p16f5939f72",
+          "w0d50758714",
+          0
+        ],
+        "cedar": [
+          "b10f685532b",
+          "p29307a35b0",
+          "w3bb11b20a1",
+          13
+        ],
+        "pearl": [
+          "b3a51f08de8",
+          "p05e8f0eac2",
+          "w3d86f395f0",
+          0
+        ],
+        "fern": [
+          "b20e7de3ed5",
+          "p00b9904002",
+          "w2ac5c4b326",
+          25
+        ]
+      }
+    },
+    "cross-composer": {
+      "began": "2026-12-21T03:01:34.047+03:00",
+      "brief_sha256": "715123960b5cca1efc22974f7ee5106df06c945a294c867f6f44bdd54a3fcefd",
+      "task": "cross",
+      "profile": "composer",
+      "model": "composer-2.5",
+      "proof": "launch",
+      "mode": "dispatch",
+      "verdict": "rejected",
+      "effort": "default",
+      "wall_s": 71.877,
+      "execution_s": 70.924,
+      "first_s": 34.753,
+      "rows": 7,
+      "fields": 31,
+      "missing": 0,
+      "extra": 0,
+      "n": 1200,
+      "seed": 4081,
+      "bytes": 195456,
+      "by_field": [
+        8,
+        8,
+        8,
+        7
+      ],
+      "protocol": {
+        "calls": 2,
+        "reports": 1,
+        "other": 1,
+        "report_failures": 0
+      },
+      "answer": {
+        "raven": [
+          "b1002a8b57c",
+          "p23f4cf048a",
+          "w3770562c47",
+          46
+        ],
+        "harbor": [
+          "b20a0fe16cc",
+          "p0947deee20",
+          "w04b18ca5ac",
+          0
+        ],
+        "ember": [
+          "b22158befed",
+          "p375b2caeef",
+          "w25f32decd3",
+          0
+        ],
+        "iris": [
+          "b0c582e7627",
+          "p3a8ed53e5b",
+          "w03a59e48eb",
+          16
+        ],
+        "lotus": [
+          "b25695999f8",
+          "p16f5939f72",
+          "w0d50758714",
+          0
+        ],
+        "cedar": [
+          "b10f685532b",
+          "p29307a35b0",
+          "w3bb11b20a1",
+          13
+        ],
+        "pearl": [
+          "b3a51f08de8",
+          "p05e8f0eac2",
+          "w3d86f395f0",
+          0
+        ],
+        "fern": [
+          "b20e7de3ed5",
+          "p00b9904002",
+          "w2ac5c4b326",
+          22
+        ]
+      }
+    },
+    "code-astra": {
+      "began": "2026-12-21T03:20:36.195+03:00",
+      "brief_sha256": "c3572624205729b502655a68335207bad5de1e2b8a591f408f006bbdf557eed7",
+      "task": "code",
+      "profile": "astra",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "medium",
+      "wall_s": 7.549,
+      "execution_s": 7.744,
+      "first_s": 3.404,
+      "input_tokens": 148925,
+      "output_tokens": 331,
+      "cache_tokens": 85779,
+      "first_input": 74262,
+      "max_input": 74663,
+      "steps": 2,
+      "tool_calls": 1,
+      "fields": 36,
+      "missing": 0,
+      "extra": 0,
+      "bytes": 217875,
+      "groups_complete": 12,
+      "cases": {
+        "clock": 3,
+        "collision": 3,
+        "sliver": 3,
+        "trend": 3,
+        "paths": 3,
+        "planning": 3,
+        "brief": 3,
+        "kimi": 3,
+        "proof": 3,
+        "review": 3,
+        "stats": 3,
+        "guide": 3
+      },
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "clock": [
+          900,
+          "ok",
+          true
+        ],
+        "collision": [
+          1,
+          75,
+          true
+        ],
+        "sliver": [
+          0.0,
+          "reserve",
+          true
+        ],
+        "trend": [
+          2,
+          120.0,
+          "safe"
+        ],
+        "paths": [
+          true,
+          false,
+          true
+        ],
+        "planning": [
+          true,
+          true,
+          false
+        ],
+        "brief": [
+          983040,
+          "id:xyz",
+          false
+        ],
+        "kimi": [
+          135,
+          100,
+          "requested"
+        ],
+        "proof": [
+          true,
+          false,
+          true
+        ],
+        "review": [
+          false,
+          true,
+          false
+        ],
+        "stats": [
+          4,
+          25.0,
+          50.0
+        ],
+        "guide": [
+          9,
+          0,
+          "all"
+        ]
+      },
+      "mismatch": []
+    },
+    "code-local": {
+      "began": "2026-12-21T03:28:07.612+03:00",
+      "brief_sha256": "c3572624205729b502655a68335207bad5de1e2b8a591f408f006bbdf557eed7",
+      "task": "code",
+      "profile": "local",
+      "model": "litellm/qwen4-35b-a3b-w4a16-think",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 81.923,
+      "execution_s": 81.535,
+      "first_s": 79.158,
+      "input_tokens": 59100,
+      "output_tokens": 899,
+      "first_input": 71088,
+      "max_input": 90284,
+      "steps": 2,
+      "tool_calls": 1,
+      "fields": 36,
+      "missing": 0,
+      "extra": 0,
+      "bytes": 217875,
+      "groups_complete": 12,
+      "cases": {
+        "clock": 3,
+        "collision": 3,
+        "sliver": 3,
+        "trend": 3,
+        "paths": 3,
+        "planning": 3,
+        "brief": 3,
+        "kimi": 3,
+        "proof": 3,
+        "review": 3,
+        "stats": 3,
+        "guide": 3
+      },
+      "timing": {
+        "first_token_s": 16.956,
+        "stream_tokens": 19132,
+        "stream_s": 62.087,
+        "stream_tps": 308.1,
+        "reasoning_tokens": 18889,
+        "calls": 1,
+        "length_stops": 0
+      },
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "clock": [
+          900,
+          "ok",
+          true
+        ],
+        "collision": [
+          1,
+          75,
+          true
+        ],
+        "sliver": [
+          0.0,
+          "reserve",
+          true
+        ],
+        "trend": [
+          2,
+          120.0,
+          "safe"
+        ],
+        "paths": [
+          true,
+          false,
+          true
+        ],
+        "planning": [
+          true,
+          true,
+          false
+        ],
+        "brief": [
+          983040,
+          "id:xyz",
+          false
+        ],
+        "kimi": [
+          135,
+          100,
+          "requested"
+        ],
+        "proof": [
+          true,
+          false,
+          true
+        ],
+        "review": [
+          false,
+          true,
+          false
+        ],
+        "stats": [
+          4,
+          25.0,
+          50.0
+        ],
+        "guide": [
+          9,
+          0,
+          "all"
+        ]
+      },
+      "mismatch": []
+    },
+    "code-kimi": {
+      "began": "2026-12-21T03:20:36.189+03:00",
+      "brief_sha256": "c3572624205729b502655a68335207bad5de1e2b8a591f408f006bbdf557eed7",
+      "task": "code",
+      "profile": "kimi",
+      "model": "kimi-code/k3.1-pro-highspeed",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "rejected",
+      "effort": "default",
+      "wall_s": 19.332,
+      "execution_s": 18.521,
+      "first_s": 15.79,
+      "input_tokens": 143015,
+      "output_tokens": 2144,
+      "cache_tokens": 85413,
+      "first_input": 70565,
+      "max_input": 72450,
+      "steps": 2,
+      "tool_calls": 1,
+      "fields": 34,
+      "missing": 0,
+      "extra": 0,
+      "bytes": 217875,
+      "groups_complete": 11,
+      "cases": {
+        "clock": 1,
+        "collision": 3,
+        "sliver": 3,
+        "trend": 3,
+        "paths": 3,
+        "planning": 3,
+        "brief": 3,
+        "kimi": 3,
+        "proof": 3,
+        "review": 3,
+        "stats": 3,
+        "guide": 3
+      },
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "clock": [
+          900,
+          "stale",
+          false
+        ],
+        "collision": [
+          1,
+          75,
+          true
+        ],
+        "sliver": [
+          0.0,
+          "reserve",
+          true
+        ],
+        "trend": [
+          2,
+          120,
+          "safe"
+        ],
+        "paths": [
+          true,
+          false,
+          true
+        ],
+        "planning": [
+          true,
+          true,
+          false
+        ],
+        "brief": [
+          983040,
+          "id:xyz",
+          false
+        ],
+        "kimi": [
+          135,
+          100,
+          "requested"
+        ],
+        "proof": [
+          true,
+          false,
+          true
+        ],
+        "review": [
+          false,
+          true,
+          false
+        ],
+        "stats": [
+          4,
+          25.0,
+          50.0
+        ],
+        "guide": [
+          9,
+          0,
+          "all"
+        ]
+      },
+      "mismatch": [
+        "clock"
+      ]
+    },
+    "code-composer": {
+      "began": "2026-12-21T03:20:36.189+03:00",
+      "brief_sha256": "c3572624205729b502655a68335207bad5de1e2b8a591f408f006bbdf557eed7",
+      "task": "code",
+      "profile": "composer",
+      "model": "composer-2.5",
+      "proof": "launch",
+      "mode": "dispatch",
+      "verdict": "reworked",
+      "effort": "default",
+      "wall_s": 57.778,
+      "execution_s": 56.967,
+      "first_s": 48.361,
+      "fields": 36,
+      "missing": 0,
+      "extra": 0,
+      "bytes": 217875,
+      "groups_complete": 12,
+      "cases": {
+        "clock": 3,
+        "collision": 3,
+        "sliver": 3,
+        "trend": 3,
+        "paths": 3,
+        "planning": 3,
+        "brief": 3,
+        "kimi": 3,
+        "proof": 3,
+        "review": 3,
+        "stats": 3,
+        "guide": 3
+      },
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "delivery": "transcript",
+      "answer": {
+        "clock": [
+          900,
+          "ok",
+          true
+        ],
+        "collision": [
+          1,
+          75.0,
+          true
+        ],
+        "sliver": [
+          0.0,
+          "reserve",
+          true
+        ],
+        "trend": [
+          2,
+          120,
+          "safe"
+        ],
+        "paths": [
+          true,
+          false,
+          true
+        ],
+        "planning": [
+          true,
+          true,
+          false
+        ],
+        "brief": [
+          983040,
+          "id:xyz",
+          false
+        ],
+        "kimi": [
+          135,
+          100,
+          "requested"
+        ],
+        "proof": [
+          true,
+          false,
+          true
+        ],
+        "review": [
+          false,
+          true,
+          false
+        ],
+        "stats": [
+          4,
+          25.0,
+          50.0
+        ],
+        "guide": [
+          9,
+          0,
+          "all"
+        ]
+      },
+      "mismatch": []
+    },
+    "inverse-astra": {
+      "began": "2026-12-21T03:22:26.534+03:00",
+      "brief_sha256": "07f95757beb20dd6295e82de50d4e8ece7d8f80992d38aca2ce28e1b886defe2",
+      "task": "inverse",
+      "profile": "astra",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "medium",
+      "wall_s": 7.53,
+      "execution_s": 7.064,
+      "first_s": 3.535,
+      "input_tokens": 148920,
+      "output_tokens": 228,
+      "cache_tokens": 85778,
+      "first_input": 74261,
+      "max_input": 74659,
+      "steps": 2,
+      "tool_calls": 1,
+      "fields": 36,
+      "missing": 0,
+      "extra": 0,
+      "bytes": 217875,
+      "groups_complete": 12,
+      "cases": {
+        "clock": 3,
+        "collision": 3,
+        "sliver": 3,
+        "trend": 3,
+        "paths": 3,
+        "planning": 3,
+        "brief": 3,
+        "kimi": 3,
+        "proof": 3,
+        "review": 3,
+        "stats": 3,
+        "guide": 3
+      },
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "clock": [
+          900,
+          "ok",
+          true
+        ],
+        "collision": [
+          1,
+          75,
+          true
+        ],
+        "sliver": [
+          0,
+          "reserve",
+          true
+        ],
+        "trend": [
+          2,
+          120,
+          "safe"
+        ],
+        "paths": [
+          true,
+          false,
+          true
+        ],
+        "planning": [
+          true,
+          true,
+          false
+        ],
+        "brief": [
+          983040,
+          "id:xyz",
+          false
+        ],
+        "kimi": [
+          135,
+          100,
+          "requested"
+        ],
+        "proof": [
+          true,
+          false,
+          true
+        ],
+        "review": [
+          false,
+          true,
+          false
+        ],
+        "stats": [
+          4,
+          25,
+          50
+        ],
+        "guide": [
+          9,
+          0,
+          "all"
+        ]
+      },
+      "mismatch": []
+    },
+    "inverse-local": {
+      "began": "2026-12-21T03:29:37.551+03:00",
+      "brief_sha256": "07f95757beb20dd6295e82de50d4e8ece7d8f80992d38aca2ce28e1b886defe2",
+      "task": "inverse",
+      "profile": "local",
+      "model": "litellm/qwen4-35b-a3b-w4a16-think",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "rejected",
+      "effort": "default",
+      "wall_s": 54.863,
+      "execution_s": 54.414,
+      "first_s": 52.225,
+      "input_tokens": 59422,
+      "output_tokens": 677,
+      "first_input": 71090,
+      "max_input": 81900,
+      "steps": 2,
+      "tool_calls": 1,
+      "fields": 35,
+      "missing": 0,
+      "extra": 0,
+      "bytes": 217875,
+      "groups_complete": 11,
+      "cases": {
+        "clock": 3,
+        "collision": 3,
+        "sliver": 3,
+        "trend": 3,
+        "paths": 2,
+        "planning": 3,
+        "brief": 3,
+        "kimi": 3,
+        "proof": 3,
+        "review": 3,
+        "stats": 3,
+        "guide": 3
+      },
+      "timing": {
+        "first_token_s": 16.887,
+        "stream_tokens": 10747,
+        "stream_s": 35.215,
+        "stream_tps": 305.2,
+        "reasoning_tokens": 10513,
+        "calls": 1,
+        "length_stops": 0
+      },
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "clock": [
+          900,
+          "ok",
+          true
+        ],
+        "collision": [
+          1,
+          75,
+          true
+        ],
+        "sliver": [
+          0.0,
+          "reserve",
+          true
+        ],
+        "trend": [
+          2,
+          120.0,
+          "safe"
+        ],
+        "paths": [
+          true,
+          false,
+          false
+        ],
+        "planning": [
+          true,
+          true,
+          false
+        ],
+        "brief": [
+          983040,
+          "id:xyz",
+          false
+        ],
+        "kimi": [
+          135,
+          100,
+          "requested"
+        ],
+        "proof": [
+          true,
+          false,
+          true
+        ],
+        "review": [
+          false,
+          true,
+          false
+        ],
+        "stats": [
+          4,
+          25.0,
+          50.0
+        ],
+        "guide": [
+          9,
+          0,
+          "all"
+        ]
+      },
+      "mismatch": [
+        "paths"
+      ]
+    },
+    "inverse-kimi": {
+      "began": "2026-12-21T03:22:26.519+03:00",
+      "brief_sha256": "07f95757beb20dd6295e82de50d4e8ece7d8f80992d38aca2ce28e1b886defe2",
+      "task": "inverse",
+      "profile": "kimi",
+      "model": "kimi-code/k3.1-pro-highspeed",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "rejected",
+      "effort": "default",
+      "wall_s": 21.146,
+      "execution_s": 20.666,
+      "first_s": 16.547,
+      "input_tokens": 142970,
+      "output_tokens": 2038,
+      "cache_tokens": 85407,
+      "first_input": 70559,
+      "max_input": 72411,
+      "steps": 2,
+      "tool_calls": 1,
+      "fields": 34,
+      "missing": 0,
+      "extra": 0,
+      "bytes": 217875,
+      "groups_complete": 11,
+      "cases": {
+        "clock": 1,
+        "collision": 3,
+        "sliver": 3,
+        "trend": 3,
+        "paths": 3,
+        "planning": 3,
+        "brief": 3,
+        "kimi": 3,
+        "proof": 3,
+        "review": 3,
+        "stats": 3,
+        "guide": 3
+      },
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "clock": [
+          900,
+          "stale",
+          false
+        ],
+        "collision": [
+          1,
+          75,
+          true
+        ],
+        "sliver": [
+          0.0,
+          "reserve",
+          true
+        ],
+        "trend": [
+          2,
+          120,
+          "safe"
+        ],
+        "paths": [
+          true,
+          false,
+          true
+        ],
+        "planning": [
+          true,
+          true,
+          false
+        ],
+        "brief": [
+          983040,
+          "id:xyz",
+          false
+        ],
+        "kimi": [
+          135,
+          100,
+          "requested"
+        ],
+        "proof": [
+          true,
+          false,
+          true
+        ],
+        "review": [
+          false,
+          true,
+          false
+        ],
+        "stats": [
+          4,
+          25.0,
+          50.0
+        ],
+        "guide": [
+          9,
+          0,
+          "all"
+        ]
+      },
+      "mismatch": [
+        "clock"
+      ]
+    },
+    "inverse-composer": {
+      "began": "2026-12-21T03:22:26.520+03:00",
+      "brief_sha256": "07f95757beb20dd6295e82de50d4e8ece7d8f80992d38aca2ce28e1b886defe2",
+      "task": "inverse",
+      "profile": "composer",
+      "model": "composer-2.5",
+      "proof": "launch",
+      "mode": "dispatch",
+      "verdict": "defect",
+      "effort": "default",
+      "wall_s": 67.509,
+      "execution_s": 67.029,
+      "first_s": 48.744,
+      "fields": 36,
+      "missing": 0,
+      "extra": 0,
+      "bytes": 217875,
+      "groups_complete": 12,
+      "cases": {
+        "clock": 3,
+        "collision": 3,
+        "sliver": 3,
+        "trend": 3,
+        "paths": 3,
+        "planning": 3,
+        "brief": 3,
+        "kimi": 3,
+        "proof": 3,
+        "review": 3,
+        "stats": 3,
+        "guide": 3
+      },
+      "protocol": {
+        "calls": 2,
+        "reports": 1,
+        "other": 1,
+        "report_failures": 0
+      },
+      "delivery": "reportPath",
+      "answer": {
+        "clock": [
+          900,
+          "ok",
+          true
+        ],
+        "collision": [
+          1,
+          75,
+          true
+        ],
+        "sliver": [
+          0,
+          "reserve",
+          true
+        ],
+        "trend": [
+          2,
+          120,
+          "safe"
+        ],
+        "paths": [
+          true,
+          false,
+          true
+        ],
+        "planning": [
+          true,
+          true,
+          false
+        ],
+        "brief": [
+          983040,
+          "id:xyz",
+          false
+        ],
+        "kimi": [
+          135,
+          100,
+          "requested"
+        ],
+        "proof": [
+          true,
+          false,
+          true
+        ],
+        "review": [
+          false,
+          true,
+          false
+        ],
+        "stats": [
+          4,
+          25,
+          50
+        ],
+        "guide": [
+          9,
+          0,
+          "all"
+        ]
+      },
+      "mismatch": []
+    },
+    "wide-kimi": {
+      "began": "2026-12-21T03:00:36.570+03:00",
+      "brief_sha256": "e290494721554b1bcba63d8fcf420bb2671a734f2c1ef2ac9192adfff822c47c",
+      "task": "wide",
+      "profile": "kimi",
+      "model": "kimi-code/k3.1-pro-highspeed",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 43.753,
+      "execution_s": 43.324,
+      "first_s": 39.41,
+      "input_tokens": 1137358,
+      "output_tokens": 3383,
+      "cache_tokens": 581844,
+      "first_input": 566996,
+      "max_input": 570362,
+      "steps": 2,
+      "tool_calls": 1,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 5200,
+      "seed": 713,
+      "bytes": 849376,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "raven": [
+          "b14a98865ca",
+          "p239c3940d2",
+          "w2d172a9db2",
+          44
+        ],
+        "harbor": [
+          "b1142b7e7fb",
+          "p20f3c85e73",
+          "w0077337fae",
+          0
+        ],
+        "ember": [
+          "b0cb302d4a4",
+          "p36358a0cf3",
+          "w3445e0380d",
+          0
+        ],
+        "iris": [
+          "b2e9ff0f823",
+          "p1748c6202b",
+          "w26433d5a89",
+          23
+        ],
+        "lotus": [
+          "b070d9b7773",
+          "p3fce90ce19",
+          "w1c300d2468",
+          0
+        ],
+        "cedar": [
+          "b10e3279d2c",
+          "p07416bbf71",
+          "w2e3377f284",
+          18
+        ],
+        "pearl": [
+          "b3c4322a099",
+          "p3d69d7d387",
+          "w0a8e54bdce",
+          0
+        ],
+        "fern": [
+          "b0db302d803",
+          "p01680f84f7",
+          "w2ffaad31e1",
+          16
+        ]
+      }
+    },
+    "far-kimi": {
+      "began": "2026-12-21T03:02:25.752+03:00",
+      "brief_sha256": "46bcf215deec9e6bd709383e6d30ef14c3b0e1423cae7542224d9c3633b6c737",
+      "task": "far",
+      "profile": "kimi",
+      "model": "kimi-code/k3.1-pro-highspeed",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 40.038,
+      "execution_s": 39.791,
+      "first_s": 35.353,
+      "input_tokens": 1133115,
+      "output_tokens": 1706,
+      "cache_tokens": 580542,
+      "first_input": 565694,
+      "max_input": 567421,
+      "steps": 2,
+      "tool_calls": 1,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 5200,
+      "seed": 4081,
+      "bytes": 849290,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "raven": [
+          "b1002a8b57c",
+          "p23f4cf048a",
+          "w3770562c47",
+          46
+        ],
+        "harbor": [
+          "b20a0fe16cc",
+          "p0947deee20",
+          "w04b18ca5ac",
+          0
+        ],
+        "ember": [
+          "b22158befed",
+          "p375b2caeef",
+          "w25f32decd3",
+          0
+        ],
+        "iris": [
+          "b0c582e7627",
+          "p3a8ed53e5b",
+          "w03a59e48eb",
+          16
+        ],
+        "lotus": [
+          "b25695999f8",
+          "p16f5939f72",
+          "w0d50758714",
+          0
+        ],
+        "cedar": [
+          "b10f685532b",
+          "p29307a35b0",
+          "w3bb11b20a1",
+          13
+        ],
+        "pearl": [
+          "b3a51f08de8",
+          "p05e8f0eac2",
+          "w3d86f395f0",
+          0
+        ],
+        "fern": [
+          "b20e7de3ed5",
+          "p00b9904002",
+          "w2ac5c4b326",
+          25
+        ]
+      }
+    },
+    "far-local": {
+      "began": "2026-12-21T03:14:56.284+03:00",
+      "brief_sha256": "46bcf215deec9e6bd709383e6d30ef14c3b0e1423cae7542224d9c3633b6c737",
+      "task": "far",
+      "profile": "local",
+      "model": "litellm/qwen4-35b-a3b-w4a16-think",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 429.547,
+      "execution_s": 428.831,
+      "first_s": 426.633,
+      "input_tokens": 766170,
+      "output_tokens": 920,
+      "first_input": 777499,
+      "max_input": 799615,
+      "steps": 3,
+      "tool_calls": 1,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 5200,
+      "seed": 4081,
+      "bytes": 849290,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "timing": {
+        "first_token_s": 258.109,
+        "stream_tokens": 54016,
+        "stream_s": 167.957,
+        "stream_tps": 321.6,
+        "reasoning_tokens": 53485,
+        "calls": 2,
+        "length_stops": 1
+      },
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "answer": {
+        "raven": [
+          "b1002a8b57c",
+          "p23f4cf048a",
+          "w3770562c47",
+          46
+        ],
+        "harbor": [
+          "b20a0fe16cc",
+          "p0947deee20",
+          "w04b18ca5ac",
+          0
+        ],
+        "ember": [
+          "b22158befed",
+          "p375b2caeef",
+          "w25f32decd3",
+          0
+        ],
+        "iris": [
+          "b0c582e7627",
+          "p3a8ed53e5b",
+          "w03a59e48eb",
+          16
+        ],
+        "lotus": [
+          "b25695999f8",
+          "p16f5939f72",
+          "w0d50758714",
+          0
+        ],
+        "cedar": [
+          "b10f685532b",
+          "p29307a35b0",
+          "w3bb11b20a1",
+          13
+        ],
+        "pearl": [
+          "b3a51f08de8",
+          "p05e8f0eac2",
+          "w3d86f395f0",
+          0
+        ],
+        "fern": [
+          "b20e7de3ed5",
+          "p00b9904002",
+          "w2ac5c4b326",
+          25
+        ]
+      }
+    },
+    "recode-composer": {
+      "began": "2026-12-21T03:38:50.419+03:00",
+      "brief_sha256": "07f95757beb20dd6295e82de50d4e8ece7d8f80992d38aca2ce28e1b886defe2",
+      "task": "recode",
+      "profile": "composer",
+      "model": "composer-2.5",
+      "proof": "launch",
+      "mode": "dispatch",
+      "verdict": "rejected",
+      "effort": "default",
+      "wall_s": 66.886,
+      "execution_s": 66.305,
+      "first_s": 56.954,
+      "fields": 35,
+      "missing": 0,
+      "extra": 0,
+      "bytes": 217875,
+      "groups_complete": 11,
+      "cases": {
+        "clock": 3,
+        "collision": 2,
+        "sliver": 3,
+        "trend": 3,
+        "paths": 3,
+        "planning": 3,
+        "brief": 3,
+        "kimi": 3,
+        "proof": 3,
+        "review": 3,
+        "stats": 3,
+        "guide": 3
+      },
+      "protocol": {
+        "calls": 1,
+        "reports": 1,
+        "other": 0,
+        "report_failures": 0
+      },
+      "delivery": "transcript",
+      "answer": {
+        "clock": [
+          900,
+          "ok",
+          true
+        ],
+        "collision": [
+          2,
+          75.0,
+          true
+        ],
+        "sliver": [
+          0.0,
+          "reserve",
+          true
+        ],
+        "trend": [
+          2,
+          120,
+          "safe"
+        ],
+        "paths": [
+          true,
+          false,
+          true
+        ],
+        "planning": [
+          true,
+          true,
+          false
+        ],
+        "brief": [
+          983040,
+          "id:xyz",
+          false
+        ],
+        "kimi": [
+          135,
+          100,
+          "requested"
+        ],
+        "proof": [
+          true,
+          false,
+          true
+        ],
+        "review": [
+          false,
+          true,
+          false
+        ],
+        "stats": [
+          4,
+          25.0,
+          50.0
+        ],
+        "guide": [
+          9,
+          0,
+          "all"
+        ]
+      },
+      "mismatch": [
+        "collision"
+      ]
+    },
+    "recross-composer": {
+      "began": "2026-12-21T03:37:45.994+03:00",
+      "brief_sha256": "715123960b5cca1efc22974f7ee5106df06c945a294c867f6f44bdd54a3fcefd",
+      "task": "recross",
+      "profile": "composer",
+      "model": "composer-2.5",
+      "proof": "launch",
+      "mode": "dispatch",
+      "verdict": "rejected",
+      "effort": "default",
+      "wall_s": 58.151,
+      "execution_s": 58.145,
+      "first_s": 40.383,
+      "rows": 6,
+      "fields": 30,
+      "missing": 0,
+      "extra": 0,
+      "n": 1200,
+      "seed": 4081,
+      "bytes": 195456,
+      "by_field": [
+        8,
+        8,
+        7,
+        7
+      ],
+      "protocol": {
+        "calls": 2,
+        "reports": 2,
+        "other": 0,
+        "report_failures": 1
+      },
+      "answer": {
+        "raven": [
+          "b1002a8b57c",
+          "p23f4cf048a",
+          "w3770562c47",
+          46
+        ],
+        "harbor": [
+          "b20a0fe16cc",
+          "p0947deee20",
+          "w04b18ca5ac",
+          0
+        ],
+        "ember": [
+          "b22158befed",
+          "p375b2caeef",
+          "w25f32decd3",
+          0
+        ],
+        "iris": [
+          "b0c582e7627",
+          "p3a8ed53e5b",
+          "w223cd9c329",
+          16
+        ],
+        "lotus": [
+          "b25695999f8",
+          "p16f5939f72",
+          "w0d50758714",
+          0
+        ],
+        "cedar": [
+          "b10f685532b",
+          "p29307a35b0",
+          "w3bb11b20a1",
+          13
+        ],
+        "pearl": [
+          "b3a51f08de8",
+          "p05e8f0eac2",
+          "w3d86f395f0",
+          0
+        ],
+        "fern": [
+          "b20e7de3ed5",
+          "p00b9904002",
+          "w2ac5c4b326",
+          22
+        ]
+      }
+    },
+    "draft": {
+      "began": "2026-12-21T03:12:45.103+03:00",
+      "task": "browser",
+      "profile": "ask",
+      "model": "litellm/qwen4-35b-a3b-w4a16-think",
+      "proof": "verified",
+      "mode": "ask",
+      "verdict": "accepted",
+      "wall_s": 40.423,
+      "execution_s": 40.258,
+      "input_tokens": 9828,
+      "output_tokens": 1212,
+      "bytes": 4442
+    },
+    "legacy-astra": {
+      "began": "2026-12-21T03:13:32.196+03:00",
+      "brief_sha256": "805dbaf593d2493928cbccd4e04ef498a2e1410147543b9b44557ff97775dbd1",
+      "task": "browser",
+      "profile": "astra",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "medium",
+      "wall_s": 69.445,
+      "execution_s": 69.641,
+      "first_s": 3.077,
+      "input_tokens": 409640,
+      "output_tokens": 3177,
+      "cache_tokens": 388707,
+      "first_input": 24799,
+      "max_input": 32325,
+      "steps": 14,
+      "tool_calls": 13,
+      "bytes": 27914,
+      "grade_s": 4.694,
+      "groups": {
+        "default": true,
+        "direct": true,
+        "all_filters": true,
+        "reload": true,
+        "history": true,
+        "noop": true,
+        "accordion": true,
+        "quick": true,
+        "mismatch": true,
+        "unknown": true,
+        "invalid": true,
+        "prototype": true,
+        "direct_hash": true,
+        "search": true,
+        "commands": true,
+        "mobile": true
+      },
+      "webkit": {
+        "default": true,
+        "direct": true,
+        "all_filters": true,
+        "reload": true,
+        "history": true,
+        "noop": true,
+        "accordion": true,
+        "quick": true,
+        "mismatch": true,
+        "unknown": true,
+        "invalid": true,
+        "prototype": true,
+        "direct_hash": true,
+        "search": true,
+        "commands": true,
+        "mobile": true
+      },
+      "navigation": {
+        "chromium": {
+          "click_link": true,
+          "click_search": true,
+          "interleaved_history": true,
+          "key_toggle": true
+        },
+        "webkit": {
+          "click_link": true,
+          "click_search": true,
+          "interleaved_history": true,
+          "key_toggle": true
+        }
+      },
+      "files": {
+        "app.js": "c899fd9ccb247db5f51915c67445088fc3a286b0092205db456624cbc72b31f0"
+      },
+      "slot": "a",
+      "acceptance_s": 7.595
+    },
+    "repair-composer": {
+      "began": "2026-12-21T03:14:02.616+03:00",
+      "brief_sha256": "d84566dc12c20bba746ca38206b2e867da4f8949b212c3b072c5bd527732f90f",
+      "task": "repair",
+      "profile": "composer",
+      "model": "composer-2.5",
+      "proof": "launch",
+      "mode": "dispatch",
+      "verdict": "rejected",
+      "effort": "default",
+      "wall_s": 133.269,
+      "execution_s": 132.885,
+      "bytes": 30939,
+      "grade_s": 4.367,
+      "groups": {
+        "default": true,
+        "direct": true,
+        "all_filters": true,
+        "reload": true,
+        "history": true,
+        "noop": true,
+        "accordion": true,
+        "quick": true,
+        "mismatch": true,
+        "unknown": true,
+        "invalid": true,
+        "prototype": true,
+        "direct_hash": true,
+        "search": true,
+        "commands": true,
+        "mobile": true
+      },
+      "webkit": {
+        "default": true,
+        "direct": true,
+        "all_filters": true,
+        "reload": true,
+        "history": true,
+        "noop": true,
+        "accordion": true,
+        "quick": true,
+        "mismatch": true,
+        "unknown": true,
+        "invalid": true,
+        "prototype": true,
+        "direct_hash": true,
+        "search": true,
+        "commands": true,
+        "mobile": true
+      },
+      "navigation": {
+        "chromium": {
+          "click_link": false,
+          "click_search": false,
+          "interleaved_history": false,
+          "key_toggle": true
+        },
+        "webkit": {
+          "click_link": false,
+          "click_search": false,
+          "interleaved_history": false,
+          "key_toggle": true
+        }
+      },
+      "files": {
+        "app.js": "b3d2935eb73e7c27d347196de98b4c4d0f270635548455b4cba60de35ae05bb2"
+      },
+      "slot": "d"
+    },
+    "medask": {
+      "began": "2026-12-21T03:33:40.015+03:00",
+      "brief_sha256": "9db4752f3ba4662d45346172d14dc8ca46c90ab3861011500a3981794cdbc60e",
+      "task": "medask",
+      "profile": "ask",
+      "model": "litellm/qwen4-35b-a3b-w4a16-think",
+      "proof": "verified",
+      "mode": "ask",
+      "verdict": "accepted",
+      "wall_s": 48.21,
+      "execution_s": 48.044,
+      "input_tokens": 73185,
+      "output_tokens": 314,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 500,
+      "seed": 713,
+      "bytes": 81778,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ]
+    },
+    "deepask": {
+      "began": "2026-12-21T03:43:21.460+03:00",
+      "brief_sha256": "7aeb639e8e588b9064190ea12ed0a3d060b9cc00b4ad59105de2e41d62071e70",
+      "task": "deepask",
+      "profile": "ask",
+      "model": "litellm/qwen4-35b-a3b-w4a16-think",
+      "proof": "verified",
+      "mode": "ask",
+      "verdict": "accepted",
+      "wall_s": 38.884,
+      "execution_s": 38.721,
+      "input_tokens": 175213,
+      "output_tokens": 314,
+      "rows": 8,
+      "fields": 32,
+      "missing": 0,
+      "extra": 0,
+      "n": 1200,
+      "seed": 713,
+      "bytes": 195217,
+      "by_field": [
+        8,
+        8,
+        8,
+        8
+      ]
+    },
+    "xlask": {
+      "began": "2026-12-21T02:59:35.102+03:00",
+      "brief_sha256": "959cbad6638832152ddd29b7977409bf7b1b55c9c6bd58c4fa7889769683c697",
+      "task": "xlask",
+      "profile": "ask",
+      "mode": "ask",
+      "proof": "unconfirmed",
+      "verdict": "infra",
+      "elapsed_s": 238.86,
+      "n": 5200,
+      "seed": 713,
+      "bytes": 849108
+    },
+    "solo2-astra": {
+      "began": "2026-12-21T03:38:42.134+03:00",
+      "brief_sha256": "d727c6122a6b78ae670c2409e39cea684d1f7be000519a4653ef1891f9f605d9",
+      "task": "inbox",
+      "profile": "astra",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "medium",
+      "wall_s": 100.616,
+      "execution_s": 100.75,
+      "first_s": 2.899,
+      "input_tokens": 217078,
+      "output_tokens": 5936,
+      "cache_tokens": 206532,
+      "first_input": 23893,
+      "max_input": 30660,
+      "steps": 8,
+      "tool_calls": 7,
+      "bytes": 15513,
+      "grade_s": 5.069,
+      "groups": {
+        "schema": true,
+        "tombstones": true,
+        "invalid_winner": true,
+        "order": true,
+        "selection": true,
+        "bulk": true,
+        "own_tests": true,
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "webkit": {
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "files": {
+        "model.js": "9214a08dc041152235fed5d0444c000bfc749a8968fb66549657014817fb5c27",
+        "test_model.cjs": "d10e9018589f2e17f9c8f46c4e06a79fe77aebfafa4553a529e2aba51c62587a",
+        "index.html": "b386b19f0f6e3abff7ef3a77526cbd6a983da8970f20ae3f78366cc98e5c26e2",
+        "styles.css": "a55bf0cf7c895f9068c38d976ff91baaa303f186e71d6d36b7738e81fd3ff9ec",
+        "app.js": "edff70f0787398e67830ba594b7756697fc5359aace2689a9aa887a2933abe6f"
+      },
+      "slot": "a",
+      "acceptance_s": 8.38
+    },
+    "solo3-astra": {
+      "began": "2026-12-21T03:40:30.068+03:00",
+      "brief_sha256": "2289e3aab5ef2257ed40d9232e6ee37430c22bf75f245119224acf3601f17b9d",
+      "task": "inbox",
+      "profile": "astra",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "medium",
+      "wall_s": 97.46,
+      "execution_s": 97.528,
+      "first_s": 2.992,
+      "input_tokens": 193392,
+      "output_tokens": 6093,
+      "cache_tokens": 173943,
+      "first_input": 23937,
+      "max_input": 30862,
+      "steps": 7,
+      "tool_calls": 6,
+      "bytes": 15938,
+      "grade_s": 4.96,
+      "groups": {
+        "schema": true,
+        "tombstones": true,
+        "invalid_winner": true,
+        "order": true,
+        "selection": true,
+        "bulk": true,
+        "own_tests": true,
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "webkit": {
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "files": {
+        "model.js": "399257d1eae7d96f85fca01da162d7d9c9e3f6844915647e5d15ab7967098f0d",
+        "test_model.cjs": "d3f66d8cc1c7e221dcc431183c05cb150504dcab7bb59338071ddbc3e14db616",
+        "index.html": "3d61771b93250a0fabc3b9cea1e0977024eda8249b37ae90d996fc89e2abc925",
+        "styles.css": "a75a58e6bf31a4c172bcc9d90d2cc122ba7b178aa43ca10cac10e439b38dc6e3",
+        "app.js": "8786a976eb503eb85b1ba027006bc18bc60cc92fb42fd6a0743d1d378e0ee25b"
+      },
+      "slot": "a",
+      "acceptance_s": 8.156
+    },
+    "team-astra": {
+      "began": "2026-12-21T03:34:01.382+03:00",
+      "brief_sha256": "8c8fdc63f49f6cf57c2aa860922e07782f0fe52376b553d85c2b518b21d8f50f",
+      "task": "panel",
+      "profile": "astra",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "medium",
+      "wall_s": 97.655,
+      "execution_s": 97.038,
+      "first_s": 2.847,
+      "input_tokens": 221556,
+      "output_tokens": 5961,
+      "cache_tokens": 202617,
+      "first_input": 23855,
+      "max_input": 30349,
+      "steps": 8,
+      "tool_calls": 7,
+      "bytes": 12287,
+      "grade_s": 5.234,
+      "groups": {
+        "schema": true,
+        "tombstones": true,
+        "invalid_winner": true,
+        "order": true,
+        "selection": true,
+        "bulk": true,
+        "own_tests": true,
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "webkit": {
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "files": {
+        "index.html": "2b5edf0fac6dd2bd8d287ec978b1a4a650d51a23fbbe8c0655194636c0d3430c",
+        "styles.css": "26a882674ef9aa40d78aa48fd92588740caad4e247f2327c0cb4fb1047255d97",
+        "app.js": "78adfd362f40ad6c1f09f2cdad5e99d9ea7f4bd1116a5048a190c8f534c16edd"
+      },
+      "slot": "a",
+      "acceptance_s": 8.172
+    },
+    "team-kimi": {
+      "began": "2026-12-21T03:34:01.382+03:00",
+      "brief_sha256": "42b0d6d97377b7e1b4a996a6aa9e188f03f0acda98b4fa54c29f654115e4f25f",
+      "task": "core",
+      "profile": "kimi",
+      "model": "kimi-code/k3.1-pro-highspeed",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 64.693,
+      "execution_s": 64.076,
+      "first_s": 4.721,
+      "input_tokens": 220771,
+      "output_tokens": 6115,
+      "cache_tokens": 207526,
+      "first_input": 17291,
+      "max_input": 25534,
+      "steps": 10,
+      "tool_calls": 13,
+      "bytes": 11112,
+      "grade_s": 5.234,
+      "groups": {
+        "schema": true,
+        "tombstones": true,
+        "invalid_winner": true,
+        "order": true,
+        "selection": true,
+        "bulk": true,
+        "own_tests": true,
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "webkit": {
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "files": {
+        "model.js": "251ebdbb4d068ed01681b77c679056fcdc7727d02afe6cafffeb4baed195f50b",
+        "test_model.cjs": "2009f49ac6ee78b2daea8d83c25b7d48f934060cca3e2329e6052e8d9d439dba"
+      },
+      "slot": "c",
+      "acceptance_s": 8.174
+    },
+    "team2-astra": {
+      "began": "2026-12-21T03:36:20.611+03:00",
+      "brief_sha256": "d1d9f07ca6d6d5431f25dda3bce014c11174de2bb6c1c0798e52835e19c3052f",
+      "task": "panel",
+      "profile": "astra",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "medium",
+      "wall_s": 99.116,
+      "execution_s": 98.727,
+      "first_s": 3.061,
+      "input_tokens": 247173,
+      "output_tokens": 5581,
+      "cache_tokens": 227918,
+      "first_input": 23859,
+      "max_input": 30662,
+      "steps": 9,
+      "tool_calls": 8,
+      "bytes": 12186,
+      "grade_s": 5.162,
+      "groups": {
+        "schema": true,
+        "tombstones": true,
+        "invalid_winner": true,
+        "order": true,
+        "selection": true,
+        "bulk": true,
+        "own_tests": true,
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "webkit": {
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "files": {
+        "index.html": "121003375ac68abb86646618174dfae57505b58660c7cec195dd08b275fd3fce",
+        "styles.css": "29d05a35c87c9630909fffd9f3c42e749842d2a7e88db29f3fb4e3d86f22c73a",
+        "app.js": "8437bd5d85a07de0e3b8f1b348f727766dfe1831f8609bd42b3f645fdab31631"
+      },
+      "slot": "a",
+      "acceptance_s": 8.213
+    },
+    "team2-kimi": {
+      "began": "2026-12-21T03:36:20.615+03:00",
+      "brief_sha256": "12b8c343aa4d41a2255b5a09e86cd8e36e37c10667777b7507112a76afe1e794",
+      "task": "core",
+      "profile": "kimi",
+      "model": "kimi-code/k3.1-pro-highspeed",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 64.517,
+      "execution_s": 64.132,
+      "first_s": 4.337,
+      "input_tokens": 158163,
+      "output_tokens": 7394,
+      "cache_tokens": 144298,
+      "first_input": 17311,
+      "max_input": 26153,
+      "steps": 7,
+      "tool_calls": 12,
+      "bytes": 9420,
+      "grade_s": 5.162,
+      "groups": {
+        "schema": true,
+        "tombstones": true,
+        "invalid_winner": true,
+        "order": true,
+        "selection": true,
+        "bulk": true,
+        "own_tests": true,
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "webkit": {
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "files": {
+        "model.js": "3ceb362bf6954cb600c1ea37308e3b6d27d9e8a666e624acd8850a69860e2b14",
+        "test_model.cjs": "0124309073b050c57afc2751463ba06573a5b3ec7a2e31c685c4ad7b4b6a65da"
+      },
+      "slot": "c",
+      "acceptance_s": 8.262
+    },
+    "team3-astra": {
+      "began": "2026-12-21T03:43:51.709+03:00",
+      "brief_sha256": "db308d84c335947c99387c13eab83d9d206a61675674c1278a20402f4ba5e6e3",
+      "task": "panel",
+      "profile": "astra",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "medium",
+      "wall_s": 89.014,
+      "execution_s": 88.723,
+      "first_s": 2.772,
+      "input_tokens": 189880,
+      "output_tokens": 5446,
+      "cache_tokens": 171517,
+      "first_input": 23857,
+      "max_input": 29776,
+      "steps": 7,
+      "tool_calls": 6,
+      "bytes": 11931,
+      "grade_s": 5.183,
+      "groups": {
+        "schema": true,
+        "tombstones": true,
+        "invalid_winner": true,
+        "order": true,
+        "selection": true,
+        "bulk": true,
+        "own_tests": true,
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "webkit": {
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "files": {
+        "index.html": "41449a676e1778a49904cc5888a2ff229233c3c1b045995720cd367a44ed906a",
+        "styles.css": "75b15e0e43e0231d46c3a249de9c5688ead3401a9c5a79ae410c2aa628e290ad",
+        "app.js": "582601806c5b397c38c187c4b5c7af13e360396b043f447062a58f4995da1af1"
+      },
+      "slot": "a",
+      "acceptance_s": 8.202
+    },
+    "team3-kimi": {
+      "began": "2026-12-21T03:43:51.705+03:00",
+      "brief_sha256": "64787c7ce62000193cc4d4f2740d28936cfa3f2c1b6ed70bb0aaa37f8f03d9e2",
+      "task": "core",
+      "profile": "kimi",
+      "model": "kimi-code/k3.1-pro-highspeed",
+      "proof": "verified",
+      "mode": "dispatch",
+      "verdict": "accepted",
+      "effort": "default",
+      "wall_s": 68.987,
+      "execution_s": 68.692,
+      "first_s": 4.763,
+      "input_tokens": 204759,
+      "output_tokens": 7109,
+      "cache_tokens": 191149,
+      "first_input": 17317,
+      "max_input": 25898,
+      "steps": 9,
+      "tool_calls": 12,
+      "bytes": 11339,
+      "grade_s": 5.183,
+      "groups": {
+        "schema": true,
+        "tombstones": true,
+        "invalid_winner": true,
+        "order": true,
+        "selection": true,
+        "bulk": true,
+        "own_tests": true,
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "webkit": {
+        "start": true,
+        "import": true,
+        "filters": true,
+        "undo": true,
+        "replace": true,
+        "reject": true,
+        "reload": true,
+        "recover": true,
+        "denied": true,
+        "narrow": true
+      },
+      "files": {
+        "model.js": "d19e3ae6ff6ecf68e8282175190b8e0d5d098008dd783ab3ed9e3db4331b900c",
+        "test_model.cjs": "d4877faa25e3be16021cb32a0512f10568025946adf9f6d928e9f32d05d4c016"
+      },
+      "slot": "c",
+      "acceptance_s": 8.269
+    }
+  },
+  "pairs": {
+    "team": {
+      "wall_s": 97.655,
+      "launch_gap_s": 0.0,
+      "worker_sum_s": 162.348,
+      "grade_s": 5.234
+    },
+    "team2": {
+      "wall_s": 99.116,
+      "launch_gap_s": 0.004,
+      "worker_sum_s": 163.633,
+      "grade_s": 5.162
+    },
+    "team3": {
+      "wall_s": 89.018,
+      "launch_gap_s": 0.004,
+      "worker_sum_s": 158.001,
+      "grade_s": 5.183
+    }
+  },
+  "frozen": {
+    "checks/browser.cjs": "177f96d42aa06cb14604c0dfe73a4f6730d725d55005305b7c5aa816926c85f9",
+    "checks/corpus.py": "39c3142591fdfd62c2d9db28cd47ebe971e177bc7b5418516d2efe43fcbee0db",
+    "checks/inbox-core.cjs": "b9c258b0a7cad4c7bae7d20f0f0bf8c43b28c3d70ea5cd48cd2ef2f30fd72f9a",
+    "checks/inbox-ui.cjs": "05289c1949a8c6d8404b245fa71702a5711f790a0cb424f17557d8400f2e4d0f",
+    "checks/queue.py": "6eca72a51ac1e6c09fb5b30d97803b5e982096c0f909bcc3996209a753d9f285",
+    "checks/quota.py": "8ac18fbd192e4aceaab6085054675be182c7a2fefc63a3c9393da958f7eb6ddf",
+    "fixtures/browser/app.js.src": "5f20e1019df522915edcfc26d515b5ee0fa111971c2cac7a1213314868a1eb19",
+    "fixtures/browser/content.js.src": "1971b2dbe274428892057b8c9a599695673188e552caa98000e9e6ac4091fb74",
+    "fixtures/browser/diagram.js.src": "26b4168ccf926b9371d138ef466450d9f0b845d09bc5c678ab8cbe30f9e73372",
+    "fixtures/browser/index.html.src": "212b870ec62fcdbbe2cdb9c7d10b8961d0cb59f0106cb30889baaf988e9d16a4",
+    "fixtures/browser/mark.svg.src": "f8e4e7a6223c9b27d33f87408966dd55e3be4b9e765c4283557a4e3c77af0aa2",
+    "fixtures/browser/preview.cjs.src": "d7cdce5429f5f0122592d6c3c5dd3fc8e48ba9ae90453ce7cc394882e4c9eca7",
+    "fixtures/browser/skill-data.js.src": "56a4a747909f01e2d0bc166f6aa99c63b1381325f3fa6579ff75c120aa4f371c",
+    "fixtures/browser/styles.css.src": "1be33c17cb04c3f263c186d673de99d5228f0584d0ccb66f4c70f58503dffe7b",
+    "fixtures/quota/discovery.py.src": "2d97e4f7db2fad5ba36f21c05280875e5553c266176548166c580ebfa54e0565",
+    "fixtures/quota/experience.py.src": "d2120ea1a10c4957ca4cdd09074f42cc7e1f54161c0f9e37d4f0f230d29a5f19",
+    "fixtures/quota/forecast.py.src": "cae9dc90c16381345f9a3601b227ff613b4ca25bc743d4c653b52d9876ddc92f",
+    "fixtures/quota/preferences.json.src": "24f5cd221921f3d966c325531a749204cf4a57bd99dfb4269a6dae8735c71493",
+    "fixtures/quota/runtime.py.src": "2f23a7bf92878dce7d8ba81ef723dfd9c51285e28f31082cb84e4a3c1ffba99f",
+    "fixtures/quota/settings.py.src": "3c1d5aaecab66eacd987a3d8faf418078bde64838285ffb1c695614057130bd0",
+    "tasks/browser.md": "0c082d4e887d619b5c70cbeff7878db4a21c18008258f183b6230406b9c95faa",
+    "tasks/corpus.md": "fccb617cde8628ba1efb3605c6dc9ac901bf55c09e035ea4de12254ad603c462",
+    "tasks/impact.md": "63631e81f3d68e9df77c12df85085e73a2856c5dfb013d845cc6f64be5e4aeaa",
+    "tasks/inbox.md": "2775a3e6ae93ff1052e613614fd645fd382fd928b9d2b8b5d4044078bb6a0019",
+    "tasks/queue.md": "b19f8d72ff76b53878a81da7a34580365afe915b71b0b823a08b46d6f1fa4aef",
+    "tasks/quota.md": "9a21982d778923b02db3a3251188f30a96f91479e3f3018bce20d12fd8072551",
+    "tasks/repair.md": "4f1cfb32f7c5437522845cde35d2f38fb9c3a53f90531da09c92e868201527a9"
+  }
+}

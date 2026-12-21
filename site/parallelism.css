@@ -1,0 +1,266 @@
+.model-trial {
+  margin-block: 20px;
+  padding-block: 18px;
+  border-block: 1px solid var(--rule);
+}
+.model-trial .field-list > div {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.trial {
+  --pad: clamp(16px, 3vw, 28px);
+}
+.trial-pick {
+  padding: 0 calc(var(--pad) - 12px) 16px;
+  display: grid;
+  gap: 4px;
+}
+.trial-pick button {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: 226px 1fr 112px;
+  gap: 18px;
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 15px;
+}
+.trial-pick button:hover {
+  background: var(--tint);
+}
+.trial-pick [aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--wire);
+  background: var(--wash);
+}
+.trial small,
+.trial-result {
+  display: block;
+  color: var(--sub);
+  font-weight: 450;
+  font-size: 13px;
+}
+.trial-duration,
+.trial-result {
+  text-align: right;
+}
+.trial-duration b {
+  font-size: 18px;
+}
+.trial-track,
+.trial-line {
+  display: block;
+  background-color: var(--track);
+  height: 10px;
+  border-radius: 6px;
+  position: relative;
+}
+.trial-track i,
+.trial-job,
+.trial-fix {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--wire);
+}
+[aria-pressed="true"] .trial-track i,
+.trial-job {
+  background: var(--accent);
+}
+.trial-detail {
+  padding: 22px var(--pad);
+  border-top: 1px solid var(--rule);
+  background: var(--graph);
+  font-size: 14px;
+}
+.trial-caption,
+.trial-key,
+.trial-key span,
+.trial-lane a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.trial-caption,
+.trial-key {
+  flex-wrap: wrap;
+  color: var(--sub);
+}
+.trial-caption {
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.trial-caption b,
+.trial-caption h3,
+.trial-result b {
+  color: var(--ink);
+}
+.trial-caption h3 {
+  font-size: 21px;
+}
+.trial-lanes {
+  margin-top: 14px;
+}
+.trial-lane {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 103px 102px minmax(0, 1fr) 133px;
+  gap: 12px;
+  padding: 8px 0;
+}
+.trial-lane + .trial-lane {
+  border-top: 1px solid var(--rule);
+}
+.trial-lane a {
+  width: fit-content;
+  color: var(--accent);
+  font-weight: 600;
+}
+.trial-lane a:hover {
+  text-decoration: underline;
+}
+.trial-role {
+  color: var(--body);
+}
+.trial-line {
+  height: 12px;
+}
+.trial-line i {
+  position: absolute;
+  top: 0;
+}
+.trial-result b {
+  display: block;
+  font-size: 14px;
+}
+.trial-key {
+  gap: 8px 20px;
+  font-size: 13px;
+  margin-block: 10px 18px;
+}
+.trial-key span::before {
+  content: "";
+  width: 16px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.trial-fix,
+.trial-key .key-fix::before {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--caution),
+    var(--caution) 3px,
+    var(--paper) 3px,
+    var(--paper) 4px
+  );
+}
+.trial-accepted,
+.trial-key .key-accept::before {
+  height: 10px;
+  width: 10px;
+  background: var(--core);
+  border: 2px solid var(--paper);
+  outline: 1px solid var(--core);
+  border-radius: 50%;
+}
+.trial-line .trial-accepted {
+  top: 1px;
+  margin-left: -5px;
+}
+.trial-stop,
+.trial-key .key-stop::before {
+  width: 3px;
+  height: 15px;
+  background: var(--caution);
+  outline: 2px solid var(--paper);
+  border-radius: 0;
+}
+.trial-line .trial-stop {
+  top: -2px;
+}
+.trial-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+.trial-metrics div {
+  padding: 14px 18px;
+}
+.trial-metrics b {
+  font-size: 19px;
+}
+.trial-notes {
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+}
+.trial-notes p:last-child:not(.trial-real) {
+  font-size: 13px;
+  color: var(--sub);
+}
+.trial .study-tail {
+  display: block;
+  padding-inline: var(--pad);
+}
+@media (max-width: 830px) {
+  .trial-pick button {
+    grid-template-columns: 206px 1fr 92px;
+    gap: 10px;
+  }
+  .trial-metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .trial-metrics div {
+    padding: 10px 12px;
+  }
+  .trial-lane {
+    grid-template-columns: 91px 94px minmax(0, 1fr) 125px;
+  }
+}
+@media (max-width: 640px) {
+  .trial-pick button {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    padding: 10px;
+  }
+  .trial-track {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    height: 7px;
+  }
+  .trial-pick small {
+    font-size: 12px;
+  }
+  .trial-duration b {
+    font-size: 16px;
+  }
+  .trial-caption {
+    display: grid;
+    gap: 4px;
+  }
+  .trial-lane {
+    grid-template-columns: 1fr auto;
+    gap: 4px 6px;
+    padding: 12px 0;
+  }
+  .trial-result {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+  .trial-line {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    margin: 7px 4px 0;
+  }
+  .trial-role {
+    font-size: 13px;
+  }
+  .trial-metrics b {
+    font-size: 16px;
+  }
+  .trial-metrics small {
+    font-size: 12px;
+  }
+}

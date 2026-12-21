@@ -1,0 +1,203 @@
+import json
+import sqlite3
+import uuid
+from contextlib import contextmanager
+
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    key TEXT NOT NULL UNIQUE,
+    payload TEXT NOT NULL,
+    ready INTEGER NOT NULL,
+    priority INTEGER NOT NULL,
+    attempt_limit INTEGER NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    state TEXT NOT NULL DEFAULT 'queued',
+    lease_until INTEGER,
+    token TEXT
+)
+"""
+
+
+class Store:
+    def __init__(self, path):
+        self.path = path
+
+    @contextmanager
+    def _transaction(self):
+        connection = sqlite3.connect(
+            self.path, timeout=30.0, isolation_level=None
+        )
+        connection.row_factory = sqlite3.Row
+        try:
+            connection.execute("PRAGMA busy_timeout = 30000")
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute(_SCHEMA)
+            yield connection
+            connection.commit()
+        except BaseException:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
+    @staticmethod
+    def _expire(connection, now):
+        expired = connection.execute(
+            """
+            SELECT id, attempts, attempt_limit, lease_until
+            FROM jobs
+            WHERE state = 'running' AND lease_until <= ?
+            ORDER BY id
+            """,
+            (now,),
+        ).fetchall()
+        for job in expired:
+            if job["attempts"] >= job["attempt_limit"]:
+                state = "dead"
+                ready = job["lease_until"]
+            else:
+                state = "queued"
+                ready = job["lease_until"]
+            connection.execute(
+                """
+                UPDATE jobs
+                SET state = ?, ready = ?, lease_until = NULL, token = NULL
+                WHERE id = ?
+                """,
+                (state, ready, job["id"]),
+            )
+
+    def put(self, key, payload, ready=0, priority=0, limit=3):
+        encoded_payload = json.dumps(
+            payload, ensure_ascii=True, separators=(",", ":"), allow_nan=False
+        )
+        with self._transaction() as connection:
+            existing = connection.execute(
+                "SELECT id FROM jobs WHERE key = ?", (key,)
+            ).fetchone()
+            if existing is not None:
+                return {"id": existing["id"], "created": False}
+            cursor = connection.execute(
+                """
+                INSERT INTO jobs
+                    (key, payload, ready, priority, attempt_limit)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (key, encoded_payload, ready, priority, limit),
+            )
+            return {"id": cursor.lastrowid, "created": True}
+
+    def claim(self, now, lease):
+        with self._transaction() as connection:
+            self._expire(connection, now)
+            job = connection.execute(
+                """
+                SELECT id, key, payload, attempts
+                FROM jobs
+                WHERE state = 'queued' AND ready <= ?
+                ORDER BY priority DESC, ready ASC, id ASC
+                LIMIT 1
+                """,
+                (now,),
+            ).fetchone()
+            if job is None:
+                return {"job": None}
+            attempt = job["attempts"] + 1
+            until = now + lease
+            token = "{}:{}:{}".format(job["id"], attempt, uuid.uuid4().hex)
+            connection.execute(
+                """
+                UPDATE jobs
+                SET state = 'running', attempts = ?, lease_until = ?, token = ?
+                WHERE id = ?
+                """,
+                (attempt, until, token, job["id"]),
+            )
+            return {
+                "job": {
+                    "id": job["id"],
+                    "key": job["key"],
+                    "payload": json.loads(job["payload"]),
+                    "attempt": attempt,
+                    "until": until,
+                    "token": token,
+                }
+            }
+
+    @staticmethod
+    def _current_lease(connection, job_id, token, now):
+        job = connection.execute(
+            """
+            SELECT id, attempts, attempt_limit, lease_until, token
+            FROM jobs WHERE id = ?
+            """,
+            (job_id,),
+        ).fetchone()
+        if (
+            job is None
+            or job["token"] is None
+            or job["lease_until"] is None
+            or now >= job["lease_until"]
+            or token != job["token"]
+        ):
+            return None
+        return job
+
+    def finish(self, job_id, token, now):
+        with self._transaction() as connection:
+            job = self._current_lease(connection, job_id, token, now)
+            if job is None:
+                return {"error": "stale"}
+            connection.execute(
+                """
+                UPDATE jobs
+                SET state = 'done', lease_until = NULL, token = NULL
+                WHERE id = ?
+                """,
+                (job_id,),
+            )
+            return {"ok": True}
+
+    def fail(self, job_id, token, now, retry_at):
+        with self._transaction() as connection:
+            job = self._current_lease(connection, job_id, token, now)
+            if job is None:
+                return {"error": "stale"}
+            if job["attempts"] >= job["attempt_limit"]:
+                state = "dead"
+                ready = max(retry_at, now)
+            else:
+                state = "queued"
+                ready = max(retry_at, now)
+            connection.execute(
+                """
+                UPDATE jobs
+                SET state = ?, ready = ?, lease_until = NULL, token = NULL
+                WHERE id = ?
+                """,
+                (state, ready, job_id),
+            )
+            return {"ok": True}
+
+    def counts(self, now):
+        with self._transaction() as connection:
+            self._expire(connection, now)
+            rows = connection.execute(
+                "SELECT state, ready FROM jobs"
+            ).fetchall()
+            result = {
+                "waiting": 0,
+                "ready": 0,
+                "running": 0,
+                "done": 0,
+                "dead": 0,
+            }
+            for row in rows:
+                if row["state"] == "queued":
+                    category = "ready" if row["ready"] <= now else "waiting"
+                else:
+                    category = row["state"]
+                result[category] += 1
+            return result

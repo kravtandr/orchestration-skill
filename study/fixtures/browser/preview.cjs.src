@@ -1,0 +1,33 @@
+// Offline harness for candidate authors. Only the static files in this directory can be served.
+const path = require("node:path"), fs = require("node:fs");
+const pw = require(process.env.STUDY_PLAYWRIGHT || path.join(require("node:os").homedir(),".npm/_npx/e41f203b7505f1fb/node_modules/playwright"));
+async function run(script,callback,engine="chromium") {
+  const b = await pw[engine].launch({headless:true});
+  try {
+    const c = await b.newContext({serviceWorkers:"block",acceptDownloads:false});
+    const p = await c.newPage();
+    p.setDefaultTimeout(2200);
+    await c.route("**/*",async route=>{
+      const url=new URL(route.request().url()), file=url.pathname.slice(8);
+      if(url.origin!=="https://offline.invalid" || !url.pathname.startsWith("/manual/") ||
+          !["app.js","index.html","content.js","diagram.js","styles.css","mark.svg","skill-data.js"].includes(file))
+        return route.abort();
+      const disk=file==="app.js"?script:path.join(__dirname,file);
+      return route.fulfill({body:fs.readFileSync(disk),contentType:
+        ({"js":"application/javascript","html":"text/html","css":"text/css","svg":"image/svg+xml"})[file.split(".").pop()]+"; charset=utf-8"});
+    });
+    const go=hash=>p.goto("https://offline.invalid/manual/index.html"+hash);
+    await callback(p,go);
+  } finally { await b.close(); }
+}
+module.exports=run;
+if(require.main===module) run(process.argv[2],async(p,go)=>{
+  p.on("pageerror",e=>console.log(e.message));
+  await go("#models");
+  await p.click('[data-filter="local"]');
+  await p.click('.model summary');
+  await p.waitForTimeout(90);
+  console.log("open",p.url());
+  await p.reload();
+  console.log("after reload",p.url(),await p.locator(".model").count());
+}).catch(e=>{console.error(e);process.exitCode=1});

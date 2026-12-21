@@ -1,0 +1,24 @@
+{
+  "max_age_s": 900,
+  "history_days": 45,
+  "reserve_pct": {"codex": 12, "cursor": 5, "kimi": 5},
+  "allow_metered": false,
+  "allow_unverified": false,
+  "local_only": false,
+  "excluded_agents": [],
+  "worker_blocks": {},
+  "max_parallel": 4,
+  "max_local": 2,
+  "telemetry_file": null,
+  "routes": {
+    "codex": {"provider": "codex", "billing": "subscription"},
+    "cursor": {"provider": "cursor", "billing": "subscription", "pool": "Cursor Models", "included": ["composer-2.5"]},
+    "opencode2": {"provider": "litellm", "billing": "local", "configured": "litellm/qwen4-35b-a3b-w4a16-think"},
+    "kimi": {"provider": "kimi", "billing": "subscription", "configured": "kimi-code/k3.1-pro-highspeed", "quota_multiplier": 2},
+    "dsh": {"provider": "deepseek", "billing": "metered"},
+    "qwen-code": {"provider": "qwen-code", "billing": "unknown"},
+    "claude": {"provider": "claude", "billing": "subscription"},
+    "copilot": {"provider": "copilot", "billing": "subscription"},
+    "gemini": {"provider": "gemini", "billing": "subscription"}
+  }
+}

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Инциденты · Дежурная смена</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="model.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#087669"/>
+        <path d="M5 19h7l4-10 5 18 3-8h7" stroke="white" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+      </svg>
+      <strong>Дежурная смена</strong>
+      <span class="local">Локально</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <h1>Разбор инцидентов</h1>
+    <p id="storage" role="status"></p>
+    <div class="layout">
+      <section aria-labelledby="source">
+        <h2 id="source"><label for="draft">Снимок событий</label></h2>
+        <p id="hint">Вставьте по одному JSON-объекту на строку. Снимок заменит весь список. Пустое поле очистит его.</p>
+        <textarea id="draft" rows="11" spellcheck="false" aria-describedby="hint" placeholder="Вставьте JSONL сюда"></textarea>
+        <button id="apply">Применить снимок</button>
+        <div class="feedback">Ошибочных строк <output id="notice" role="status">0</output></div>
+      </section>
+      <section aria-labelledby="queue">
+        <div class="heading">
+          <h2 id="queue">Инциденты</h2>
+          <button id="undo" disabled title="Отменить последнюю смену отметки">↶ Отменить</button>
+        </div>
+        <div class="filters">
+          <label>Поиск<input type="search" id="search" placeholder="ID или заголовок"></label>
+          <label>Уровень<select id="level">
+            <option value="0">Все</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+          </select></label>
+          <label class="check"><input type="checkbox" id="open">Только без отметки</label>
+        </div>
+        <div class="counts" role="status">
+          <span>Показано / Всего / Без отметки</span>
+          <strong id="summary">0/0/0</strong>
+        </div>
+        <ul id="list"></ul>
+        <div id="empty">
+          <svg width="52" height="52" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="26" cy="26" r="26" fill="#e4f4ef" stroke="none"/>
+            <path d="M12 27l6-12h16l6 12v10H12zM12 27h9l2 4h6l2-4h9"/>
+          </svg>
+          <h3 id="empty-title">Список пуст</h3>
+          <p id="empty-help">Примените снимок событий, чтобы начать разбор.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

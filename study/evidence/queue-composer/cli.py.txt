@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+import json
+import sys
+
+from store import QueueStore
+
+
+def main():
+    if len(sys.argv) != 2:
+        print(json.dumps({"error": "invalid"}))
+        return 0
+
+    try:
+        req = json.load(sys.stdin)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        print(json.dumps({"error": "invalid"}))
+        return 0
+
+    if not isinstance(req, dict) or "op" not in req:
+        print(json.dumps({"error": "invalid"}))
+        return 0
+
+    store = QueueStore(sys.argv[1])
+    result = store.handle(req)
+    print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,676 @@
+{
+  "date": "2026-12-21",
+  "base": "4a656e552b14023e66a7ceea673f639a39589218",
+  "contract": "ebdb7295eac4ca0b389a24122f361df48571b1ae74d36f1ee42f33fcdf85b5af",
+  "check": "f528643e9b01dfed331919201256b11c0387d788b5cdc9b8f6be813c0156acb6",
+  "mutation_suite": "2a3a4609ab5c828e70a3175d4885203a7b785f950ca8df3bab4857a7cceda5cb",
+  "checks": 21,
+  "originals": {
+    "initial/adaptive/timing.py": "a1ead52137f3154632e8ea7f0ef04270bb37be6beb3f2ddd02a8c29c5fbfedd3",
+    "initial/four/compare.py": "3c2116a1cb0c2541fa5b07e41ce4c4f5b2134007de8c7aa1005ecb64968c106d"
+  },
+  "runs": {
+    "solo": {
+      "status": "accepted",
+      "first_pass": true,
+      "checks": 1,
+      "expected_s": 327,
+      "wall_s": 101.395,
+      "approval_wait_s": 15.158,
+      "idle_s": 22.216,
+      "parallel_s": 0.0,
+      "worker_s": 76.127,
+      "peak": 1,
+      "launch_s": 3.016,
+      "integration_s": 2.612,
+      "verify_s": 0.44,
+      "tail_s": 18.77,
+      "reported_corrections": 0,
+      "plan": {
+        "startup_s": 7,
+        "integration_s": 6,
+        "verify_s": 4,
+        "blocks": {
+          "single": {
+            "seconds": 310,
+            "agent": "codex"
+          }
+        }
+      },
+      "usage": [
+        {
+          "agent": "codex",
+          "billing": "subscription",
+          "attempts": 1,
+          "observed": {
+            "input_tokens": 162775,
+            "output_tokens": 4749,
+            "cache_tokens": 144740
+          },
+          "samples": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "cache_tokens": 1
+          }
+        }
+      ],
+      "interruptions": [],
+      "timeline": [
+        {
+          "block": "single",
+          "agent": "codex",
+          "model": "gpt-6.3-astra",
+          "proof": "verified",
+          "outcome": "accepted",
+          "start_s": 6.499,
+          "ready_s": 9.515,
+          "end_s": 82.625,
+          "approved_s": 97.783,
+          "metrics": {
+            "execution_s": 76.201,
+            "input_tokens": 162775,
+            "output_tokens": 4749,
+            "cache_tokens": 144740
+          }
+        }
+      ],
+      "followups": [],
+      "delivery_s": 77.047,
+      "last_report_s": 82.625,
+      "authors_tests": 15,
+      "mutations": {
+        "touching": true,
+        "triple": true,
+        "no_tail": true,
+        "source_loss": true,
+        "missing_zero": true,
+        "partial": true,
+        "leaked_label": true,
+        "slowdown": true,
+        "ratio": true,
+        "invalid_pair": true
+      },
+      "files": {
+        "compare.py": "e594274c920d0e4c2bb2016fa13d8f451bcfe6b4d99f648d7e8c1c1d2ea4c30b",
+        "quota.py": "42684fc02707514e24397cdc8551116a9fb3e7192fa1b6f4c8135c1bfd2a93bc",
+        "test_compare.py": "5ff5ee3d0d57a4a19a609740411432fbefe9f272f630dfcf26c443dbbe23b8bb",
+        "timing.py": "12a304e82d5e9b4e2efe37a772bf7f346a437636d9127d3192224f5bd3781361"
+      },
+      "first_assembled_check_s": 0.426,
+      "first_assembled_passed": true
+    },
+    "adaptive": {
+      "status": "accepted",
+      "first_pass": false,
+      "checks": 1,
+      "expected_s": 133,
+      "wall_s": 210.865,
+      "approval_wait_s": 91.754,
+      "idle_s": 25.984,
+      "parallel_s": 108.952,
+      "worker_s": 406.064,
+      "peak": 4,
+      "launch_s": 26.584,
+      "integration_s": 27.212,
+      "verify_s": 0.492,
+      "tail_s": 23.931,
+      "reported_corrections": 1.0,
+      "plan": {
+        "startup_s": 7,
+        "integration_s": 6,
+        "verify_s": 4,
+        "blocks": {
+          "tests": {
+            "seconds": 115
+          },
+          "ledger": {
+            "seconds": 90
+          },
+          "sweep": {
+            "seconds": 85
+          },
+          "report": {
+            "seconds": 110
+          }
+        }
+      },
+      "usage": [
+        {
+          "agent": "cursor",
+          "billing": "subscription",
+          "attempts": 2,
+          "observed": {},
+          "samples": {}
+        },
+        {
+          "agent": "kimi",
+          "billing": "subscription",
+          "attempts": 1,
+          "observed": {
+            "input_tokens": 172244,
+            "output_tokens": 5361,
+            "cache_tokens": 156513
+          },
+          "samples": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "cache_tokens": 1
+          }
+        },
+        {
+          "agent": "opencode2",
+          "billing": "local",
+          "attempts": 1,
+          "observed": {
+            "input_tokens": 38033,
+            "output_tokens": 9935
+          },
+          "samples": {
+            "input_tokens": 1,
+            "output_tokens": 1
+          }
+        }
+      ],
+      "interruptions": [],
+      "timeline": [
+        {
+          "block": "report",
+          "agent": "cursor",
+          "model": "composer-2.5",
+          "proof": "launch",
+          "outcome": "accepted",
+          "start_s": 5.271,
+          "ready_s": 14.252,
+          "end_s": 114.225,
+          "approved_s": 129.64,
+          "metrics": {
+            "execution_s": 108.668
+          }
+        },
+        {
+          "block": "ledger",
+          "agent": "kimi",
+          "model": "kimi-code/k3.1-pro-highspeed",
+          "proof": "verified",
+          "outcome": "accepted",
+          "start_s": 5.273,
+          "ready_s": 10.642,
+          "end_s": 64.779,
+          "approved_s": 94.561,
+          "metrics": {
+            "execution_s": 59.222,
+            "input_tokens": 172244,
+            "output_tokens": 5361,
+            "cache_tokens": 156513
+          }
+        },
+        {
+          "block": "sweep",
+          "agent": "cursor",
+          "model": "composer-2.5",
+          "proof": "launch",
+          "outcome": "reworked",
+          "start_s": 5.28,
+          "ready_s": 14.388,
+          "end_s": 61.654,
+          "approved_s": 134.991,
+          "metrics": {
+            "execution_s": 56.097
+          }
+        },
+        {
+          "block": "tests",
+          "agent": "opencode2",
+          "model": "litellm/qwen4-35b-a3b-w4a16-think",
+          "proof": "verified",
+          "outcome": "accepted",
+          "start_s": 5.705,
+          "ready_s": 8.831,
+          "end_s": 186.934,
+          "approved_s": 205.352,
+          "metrics": {
+            "execution_s": 181.377,
+            "first_token_s": 3.052,
+            "input_tokens": 38033,
+            "output_tokens": 9935,
+            "reasoning_tokens": 41662,
+            "stream_tps": 303.3,
+            "stream_s": 170.126,
+            "stream_tokens": 51597
+          }
+        }
+      ],
+      "followups": [
+        {
+          "block": "sweep",
+          "start_s": 86.557,
+          "end_s": 105.403
+        }
+      ],
+      "delivery_s": 182.758,
+      "last_report_s": 186.934,
+      "authors_tests": 22,
+      "mutations": {
+        "touching": true,
+        "triple": true,
+        "no_tail": true,
+        "source_loss": true,
+        "missing_zero": true,
+        "partial": true,
+        "leaked_label": true,
+        "slowdown": true,
+        "ratio": true,
+        "invalid_pair": true
+      },
+      "files": {
+        "compare.py": "8d3655ded26a6c9170d7cb028d63e76adf5ca70730d753f2e244feceaaea1507",
+        "quota.py": "dc0dcde08eaf7c40d4081bf7ca059417bf5bbd58951af738f91b99df5cc9b8a9",
+        "test_compare.py": "65230805c543a9dfd259ffca84f79e56631c37c091d1a77884f47ee11211a5e9",
+        "timing.py": "7786f4464deeb8cff0b94c2e706323f93a51fafa433dc2357436e74f0761bbb0"
+      },
+      "first_assembled_check_s": 0.502,
+      "first_assembled_passed": true
+    },
+    "four": {
+      "status": "accepted",
+      "first_pass": false,
+      "checks": 1,
+      "expected_s": 133,
+      "wall_s": 539.231,
+      "approval_wait_s": 115.095,
+      "idle_s": 22.304,
+      "parallel_s": 76.344,
+      "worker_s": 675.092,
+      "peak": 4,
+      "launch_s": 20.184,
+      "integration_s": 7.73,
+      "verify_s": 0.475,
+      "tail_s": 20.118,
+      "reported_corrections": 1.0,
+      "plan": {
+        "startup_s": 7,
+        "integration_s": 6,
+        "verify_s": 4,
+        "blocks": {
+          "tests": {
+            "seconds": 115,
+            "agent": "opencode2"
+          },
+          "ledger": {
+            "seconds": 90,
+            "agent": "kimi"
+          },
+          "sweep": {
+            "seconds": 85,
+            "agent": "codex"
+          },
+          "report": {
+            "seconds": 110,
+            "agent": "cursor"
+          }
+        }
+      },
+      "usage": [
+        {
+          "agent": "kimi",
+          "billing": "subscription",
+          "attempts": 1,
+          "observed": {
+            "input_tokens": 202074,
+            "output_tokens": 5810,
+            "cache_tokens": 185631
+          },
+          "samples": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "cache_tokens": 1
+          }
+        },
+        {
+          "agent": "cursor",
+          "billing": "subscription",
+          "attempts": 1,
+          "observed": {},
+          "samples": {}
+        },
+        {
+          "agent": "codex",
+          "billing": "subscription",
+          "attempts": 1,
+          "observed": {
+            "input_tokens": 100777,
+            "output_tokens": 1545,
+            "cache_tokens": 86059
+          },
+          "samples": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "cache_tokens": 1
+          }
+        },
+        {
+          "agent": "opencode2",
+          "billing": "local",
+          "attempts": 1,
+          "observed": {
+            "input_tokens": 27421,
+            "output_tokens": 5958
+          },
+          "samples": {
+            "input_tokens": 1,
+            "output_tokens": 1
+          }
+        }
+      ],
+      "interruptions": [
+        {
+          "block": "tests",
+          "reason": "output_limit",
+          "observed_s": 444.449,
+          "stream_s": 422.592,
+          "stream_tps": 304.4,
+          "output_tokens": 223,
+          "reasoning_tokens": 128393
+        }
+      ],
+      "timeline": [
+        {
+          "block": "ledger",
+          "agent": "kimi",
+          "model": "kimi-code/k3.1-pro-highspeed",
+          "proof": "verified",
+          "outcome": "accepted",
+          "start_s": 5.33,
+          "ready_s": 10.47,
+          "end_s": 60.588,
+          "approved_s": 73.237,
+          "metrics": {
+            "execution_s": 55.773,
+            "input_tokens": 202074,
+            "output_tokens": 5810,
+            "cache_tokens": 185631
+          }
+        },
+        {
+          "block": "sweep",
+          "agent": "codex",
+          "model": "gpt-6.3-astra",
+          "proof": "verified",
+          "outcome": "accepted",
+          "start_s": 5.335,
+          "ready_s": 8.718,
+          "end_s": 35.542,
+          "approved_s": 46.57,
+          "metrics": {
+            "execution_s": 30.727,
+            "input_tokens": 100777,
+            "output_tokens": 1545,
+            "cache_tokens": 86059
+          }
+        },
+        {
+          "block": "report",
+          "agent": "cursor",
+          "model": "composer-2.5",
+          "proof": "launch",
+          "outcome": "reworked",
+          "start_s": 5.345,
+          "ready_s": 14.91,
+          "end_s": 81.678,
+          "approved_s": 158.856,
+          "metrics": {
+            "execution_s": 75.863
+          }
+        },
+        {
+          "block": "tests",
+          "agent": "opencode2",
+          "model": "litellm/qwen4-35b-a3b-w4a16-think",
+          "proof": "verified",
+          "outcome": "accepted",
+          "start_s": 5.82,
+          "ready_s": 7.916,
+          "end_s": 519.113,
+          "approved_s": 533.354,
+          "metrics": {
+            "execution_s": 513.298,
+            "first_token_s": 2.354,
+            "input_tokens": 27421,
+            "output_tokens": 5958,
+            "reasoning_tokens": 146093,
+            "stream_tps": 306.8,
+            "stream_s": 495.581,
+            "stream_tokens": 152051
+          }
+        }
+      ],
+      "followups": [
+        {
+          "block": "report",
+          "start_s": 99.815,
+          "end_s": 144.703
+        }
+      ],
+      "delivery_s": 514.928,
+      "last_report_s": 519.113,
+      "authors_tests": 24,
+      "mutations": {
+        "touching": true,
+        "triple": true,
+        "no_tail": true,
+        "source_loss": true,
+        "missing_zero": true,
+        "partial": true,
+        "leaked_label": true,
+        "slowdown": true,
+        "ratio": true,
+        "invalid_pair": true
+      },
+      "files": {
+        "compare.py": "236ad98c6379973f80ccd6a99b06b2aada0754115d7777ec6d36bfbed4056ffb",
+        "quota.py": "6800089b98e26f65721443740afbf38582c4d998342f5d01e90cbe9ae9b62508",
+        "test_compare.py": "e6387a84257d1295dc457d24ddb59a625a6929af699a5938edc41bd42ccc06bc",
+        "timing.py": "c534ef612d2eddfbb9f5202e6f6edd4c501d8ec0da27103a635550253c9b1ed7"
+      },
+      "first_assembled_check_s": 0.461,
+      "first_assembled_passed": true
+    },
+    "serial": {
+      "status": "accepted",
+      "first_pass": true,
+      "checks": 1,
+      "expected_s": 456,
+      "wall_s": 431.621,
+      "approval_wait_s": 44.565,
+      "idle_s": 71.712,
+      "parallel_s": 0.0,
+      "worker_s": 350.973,
+      "peak": 1,
+      "launch_s": 18.6,
+      "integration_s": 8.425,
+      "verify_s": 0.512,
+      "tail_s": 17.783,
+      "reported_corrections": 0,
+      "plan": {
+        "startup_s": 7,
+        "integration_s": 6,
+        "verify_s": 4,
+        "blocks": {
+          "sweep": {
+            "seconds": 85,
+            "agent": "codex"
+          },
+          "ledger": {
+            "seconds": 90,
+            "agent": "kimi",
+            "after": [
+              "sweep"
+            ]
+          },
+          "report": {
+            "seconds": 110,
+            "agent": "cursor",
+            "after": [
+              "ledger"
+            ]
+          },
+          "tests": {
+            "seconds": 115,
+            "agent": "opencode2",
+            "after": [
+              "report"
+            ]
+          }
+        }
+      },
+      "usage": [
+        {
+          "agent": "codex",
+          "billing": "subscription",
+          "attempts": 1,
+          "observed": {
+            "input_tokens": 100934,
+            "output_tokens": 1657,
+            "cache_tokens": 86148
+          },
+          "samples": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "cache_tokens": 1
+          }
+        },
+        {
+          "agent": "kimi",
+          "billing": "subscription",
+          "attempts": 1,
+          "observed": {
+            "input_tokens": 118807,
+            "output_tokens": 3695,
+            "cache_tokens": 109503
+          },
+          "samples": {
+            "input_tokens": 1,
+            "output_tokens": 1,
+            "cache_tokens": 1
+          }
+        },
+        {
+          "agent": "cursor",
+          "billing": "subscription",
+          "attempts": 1,
+          "observed": {},
+          "samples": {}
+        },
+        {
+          "agent": "opencode2",
+          "billing": "local",
+          "attempts": 1,
+          "observed": {
+            "input_tokens": 18641,
+            "output_tokens": 10149
+          },
+          "samples": {
+            "input_tokens": 1,
+            "output_tokens": 1
+          }
+        }
+      ],
+      "interruptions": [],
+      "timeline": [
+        {
+          "block": "sweep",
+          "agent": "codex",
+          "model": "gpt-6.3-astra",
+          "proof": "verified",
+          "outcome": "accepted",
+          "start_s": 4.504,
+          "ready_s": 7.799,
+          "end_s": 34.473,
+          "approved_s": 42.864,
+          "metrics": {
+            "execution_s": 29.877,
+            "input_tokens": 100934,
+            "output_tokens": 1657,
+            "cache_tokens": 86148
+          }
+        },
+        {
+          "block": "ledger",
+          "agent": "kimi",
+          "model": "kimi-code/k3.1-pro-highspeed",
+          "proof": "verified",
+          "outcome": "accepted",
+          "start_s": 48.416,
+          "ready_s": 53.856,
+          "end_s": 87.82,
+          "approved_s": 100.538,
+          "metrics": {
+            "execution_s": 39.224,
+            "input_tokens": 118807,
+            "output_tokens": 3695,
+            "cache_tokens": 109503
+          }
+        },
+        {
+          "block": "report",
+          "agent": "cursor",
+          "model": "composer-2.5",
+          "proof": "launch",
+          "outcome": "accepted",
+          "start_s": 108.559,
+          "ready_s": 116.423,
+          "end_s": 178.714,
+          "approved_s": 190.576,
+          "metrics": {
+            "execution_s": 70.118
+          }
+        },
+        {
+          "block": "tests",
+          "agent": "opencode2",
+          "model": "litellm/qwen4-35b-a3b-w4a16-think",
+          "proof": "verified",
+          "outcome": "accepted",
+          "start_s": 202.394,
+          "ready_s": 204.394,
+          "end_s": 413.839,
+          "approved_s": 425.432,
+          "metrics": {
+            "execution_s": 212.243,
+            "first_token_s": 1.383,
+            "input_tokens": 18641,
+            "output_tokens": 10149,
+            "reasoning_tokens": 53774,
+            "stream_tps": 312.7,
+            "stream_s": 204.403,
+            "stream_tokens": 63923
+          }
+        }
+      ],
+      "followups": [],
+      "delivery_s": 410.246,
+      "last_report_s": 413.839,
+      "authors_tests": 28,
+      "mutations": {
+        "touching": true,
+        "triple": true,
+        "no_tail": true,
+        "source_loss": true,
+        "missing_zero": true,
+        "partial": true,
+        "leaked_label": true,
+        "slowdown": true,
+        "ratio": true,
+        "invalid_pair": true
+      },
+      "files": {
+        "compare.py": "5914519a036c66d33565bdadd0a9999a21a1d64701542bc97e1177f0c06aa5bc",
+        "quota.py": "765e77bd7459780ad66319a7a997a71dea079d53d156aedb0232fdf602c4f205",
+        "test_compare.py": "4feee9578b51382703fd328804a52cefe7a24b7abbef3d3bb9c4217c9e2f378b",
+        "timing.py": "0b1c66c659c947c3eeeb401d5a7dc39e8f88dcf87cba20f42b30dc364859638d"
+      },
+      "first_assembled_check_s": 0.502,
+      "first_assembled_passed": true
+    }
+  }
+}
