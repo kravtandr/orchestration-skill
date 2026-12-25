@@ -1,0 +1,316 @@
+{
+  "usage-a1": {
+    "wall_s": 52.966,
+    "reports_s": 37.428,
+    "first": 32,
+    "final": 32,
+    "original": 32,
+    "corrected": false,
+    "workers": {
+      "whole": {
+        "agent": "codex",
+        "execution_s": 37.076
+      }
+    }
+  },
+  "usage-b1": {
+    "wall_s": 78.178,
+    "reports_s": 60.474,
+    "first": 31,
+    "final": 31,
+    "original": 32,
+    "corrected": false,
+    "workers": {
+      "whole": {
+        "agent": "cursor",
+        "execution_s": 56.525
+      }
+    }
+  },
+  "widgets-b1": {
+    "wall_s": 144.282,
+    "reports_s": 73.311,
+    "first": 37,
+    "final": 38,
+    "original": 37,
+    "corrected": true,
+    "workers": {
+      "sweep": {
+        "agent": "cursor",
+        "execution_s": 66.045
+      },
+      "search": {
+        "agent": "kimi",
+        "execution_s": 69.955
+      },
+      "retention": {
+        "agent": "opencode2",
+        "execution_s": 52.79
+      }
+    }
+  },
+  "widgets-a1": {
+    "wall_s": 62.591,
+    "reports_s": 50.193,
+    "first": 38,
+    "final": 38,
+    "original": 38,
+    "corrected": false,
+    "workers": {
+      "whole": {
+        "agent": "codex",
+        "execution_s": 49.531
+      }
+    }
+  },
+  "sql-a1": {
+    "wall_s": 47.541,
+    "reports_s": 34.018,
+    "first": 44,
+    "final": 44,
+    "original": 44,
+    "corrected": false,
+    "workers": {
+      "whole": {
+        "agent": "codex",
+        "execution_s": 33.396
+      }
+    }
+  },
+  "sql-b1": {
+    "wall_s": 100.646,
+    "reports_s": 78.077,
+    "first": 44,
+    "final": 44,
+    "original": 44,
+    "corrected": false,
+    "workers": {
+      "sessions": {
+        "agent": "cursor",
+        "execution_s": 35.421
+      },
+      "cost": {
+        "agent": "kimi",
+        "execution_s": 38.227
+      },
+      "outages": {
+        "agent": "opencode2",
+        "execution_s": 74.438
+      }
+    }
+  },
+  "tests-b1": {
+    "wall_s": 175.693,
+    "reports_s": 152.391,
+    "first": 31,
+    "final": 31,
+    "original": 31,
+    "corrected": false,
+    "workers": {
+      "forecast": {
+        "agent": "opencode2",
+        "execution_s": 148.807
+      },
+      "metrics": {
+        "agent": "kimi",
+        "execution_s": 75.102
+      },
+      "timeline": {
+        "agent": "kimi",
+        "execution_s": 55.863
+      }
+    }
+  },
+  "tests-a1": {
+    "wall_s": 102.547,
+    "reports_s": 90.261,
+    "first": 36,
+    "final": 36,
+    "original": 36,
+    "corrected": false,
+    "workers": {
+      "whole": {
+        "agent": "codex",
+        "execution_s": 89.796
+      }
+    }
+  },
+  "tests-a2": {
+    "wall_s": 90.794,
+    "reports_s": 75.135,
+    "first": 35,
+    "final": 35,
+    "original": 35,
+    "corrected": false,
+    "workers": {
+      "whole": {
+        "agent": "codex",
+        "execution_s": 74.301
+      }
+    }
+  },
+  "tests-b2": {
+    "wall_s": 114.615,
+    "reports_s": 91.92,
+    "first": 31,
+    "final": 31,
+    "original": 31,
+    "corrected": false,
+    "workers": {
+      "forecast": {
+        "agent": "opencode2",
+        "execution_s": 88.374
+      },
+      "metrics": {
+        "agent": "kimi",
+        "execution_s": 67.551
+      },
+      "timeline": {
+        "agent": "kimi",
+        "execution_s": 59.402
+      }
+    }
+  },
+  "sql-b2": {
+    "wall_s": 83.448,
+    "reports_s": 59.731,
+    "first": 44,
+    "final": 44,
+    "original": 44,
+    "corrected": false,
+    "workers": {
+      "sessions": {
+        "agent": "cursor",
+        "execution_s": 31.432
+      },
+      "cost": {
+        "agent": "kimi",
+        "execution_s": 52.917
+      },
+      "outages": {
+        "agent": "opencode2",
+        "execution_s": 56.251
+      }
+    }
+  },
+  "sql-a2": {
+    "wall_s": 50.545,
+    "reports_s": 37.616,
+    "first": 44,
+    "final": 44,
+    "original": 44,
+    "corrected": false,
+    "workers": {
+      "whole": {
+        "agent": "codex",
+        "execution_s": 37.021
+      }
+    }
+  },
+  "widgets-a2": {
+    "wall_s": 60.129,
+    "reports_s": 47.546,
+    "first": 38,
+    "final": 38,
+    "original": 38,
+    "corrected": false,
+    "workers": {
+      "whole": {
+        "agent": "codex",
+        "execution_s": 46.931
+      }
+    }
+  },
+  "widgets-b2": {
+    "wall_s": 138.75,
+    "reports_s": 83.001,
+    "first": 37,
+    "final": 38,
+    "original": 37,
+    "corrected": true,
+    "workers": {
+      "sweep": {
+        "agent": "cursor",
+        "execution_s": 61.57
+      },
+      "search": {
+        "agent": "kimi",
+        "execution_s": 40.677
+      },
+      "retention": {
+        "agent": "opencode2",
+        "execution_s": 78.956
+      }
+    }
+  },
+  "usage-b2": {
+    "wall_s": 69.319,
+    "reports_s": 54.058,
+    "first": 31,
+    "final": 31,
+    "original": 32,
+    "corrected": false,
+    "workers": {
+      "whole": {
+        "agent": "cursor",
+        "execution_s": 51.203
+      }
+    }
+  },
+  "usage-a2": {
+    "wall_s": 50.802,
+    "reports_s": 37.285,
+    "first": 32,
+    "final": 32,
+    "original": 32,
+    "corrected": false,
+    "workers": {
+      "whole": {
+        "agent": "codex",
+        "execution_s": 36.179
+      }
+    }
+  },
+  "sql-c1": {
+    "wall_s": 109.689,
+    "reports_s": 62.918,
+    "first": 36,
+    "final": 44,
+    "original": 36,
+    "corrected": true,
+    "workers": {
+      "whole": {
+        "agent": "cursor",
+        "execution_s": 60.073
+      }
+    }
+  },
+  "widgets-c1": {
+    "wall_s": 126.801,
+    "reports_s": 79.847,
+    "first": 35,
+    "final": 38,
+    "original": 35,
+    "corrected": true,
+    "workers": {
+      "whole": {
+        "agent": "cursor",
+        "execution_s": 77.127
+      }
+    }
+  },
+  "tests-c1": {
+    "wall_s": 186.134,
+    "reports_s": 170.151,
+    "first": 30,
+    "final": 30,
+    "original": 30,
+    "corrected": false,
+    "workers": {
+      "whole": {
+        "agent": "opencode2",
+        "execution_s": 164.657
+      }
+    }
+  }
+}

@@ -1,6 +1,7 @@
 """Team ledger. Jobs remain the only source of truth for approval and worker identity."""
 
 import json
+import math
 import time
 import uuid
 from collections import Counter, defaultdict
@@ -192,6 +193,7 @@ def replace(db, run, doc, strategy, plan, retries):
         )
         require(not current["doc"]["local_only"] or doc["local_only"], "Cannot relax local-only")
         require(not current["doc"]["require_review"] or doc["require_review"], "Cannot drop review")
+        require(not current["doc"].get("critical") or doc.get("critical"), "Cannot drop critical")
         require(
             doc.get("guard_count", 0) >= current["doc"].get("guard_count", 0),
             "Cannot drop required guards",
@@ -395,6 +397,8 @@ def summarize_run(db, run):
         if unchanged and successful and initial
         else None,
         last_guards=run["plan"].get("last_guards"),
+        critical=run["doc"].get("critical", False),
+        guard_count=run["doc"].get("guard_count", 0),
         comparable=unchanged and successful,
         timeline=timeline,
         first_pass=first,
@@ -430,6 +434,8 @@ def prior(db, days):
             n=len(items),
             first_pass_pct=round(100 * sum(m["first_pass"] for m, _ in items) / len(items), 1),
             median_ratio=median(m["wall_s"] / s for m, s in items),
+            # Nearest-rank upper observation, never an extrapolated confidence interval.
+            p80_ratio=sorted(m["wall_s"] / s for m, s in items)[math.ceil(0.8 * len(items)) - 1],
         )
         for key, items in groups.items()
     }
@@ -451,12 +457,24 @@ def stats(db, days, team=None):
             metrics["single_child"],
             # A DAG can also schedule several children strictly in sequence.
             metrics["peak"] > 1,
+            d.get("critical", False),
+            d.get("guard_count", 0),
         )
         groups[key].append(metrics)
     require(not team, "Unknown completed team")
     summary = []
     for key, items in groups.items():
-        strategy, kind, language, complexity, replanned, single_child, overlapped = key
+        (
+            strategy,
+            kind,
+            language,
+            complexity,
+            replanned,
+            single_child,
+            overlapped,
+            critical,
+            guards,
+        ) = key
         good = [m for m in items if m["status"] == "accepted"]
         errors = [abs(m["estimate_error_s"]) for m in good if m["estimate_error_s"] is not None]
         summary.append(
@@ -464,6 +482,8 @@ def stats(db, days, team=None):
                 strategy=strategy,
                 single_child=single_child,
                 overlapped=overlapped,
+                critical=critical,
+                guard_count=guards,
                 forecast_n=len(errors),
                 median_abs_error_s=round(median(errors), 3) if errors else None,
                 kind=kind,

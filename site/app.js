@@ -221,6 +221,7 @@ function resources(id) {
     data +
       items.map(([k, v]) => `<h3>${escapeHTML(k)}</h3><p>${prose(v)}</p>`).join("") +
       (id === "worktrees" ? `<div>${link("Схема дочерних деревьев", "orca/child")}</div>` : "") +
+      (["choice", "measures"].includes(id) ? `<div>${link("Парные замеры времени и качества", "study/outcomes")}</div>` : "") +
       link(...(related[id] || ["О проверке маршрута", "commands/inspect"])),
   );
 }
@@ -266,7 +267,7 @@ function measurementDetails(card, agent) {
   const source = card.context_source
     ? ` <a class="source" target="_blank" rel="noopener noreferrer" href="${escapeHTML(card.context_source)}">Ответ Cursor</a>`
     : "";
-  return `${studyDetail(card)}${trialProfile(agent)}<h3>Короткий набор · время каждого прогона</h3>
+  return `${studyDetail(card)}${pairedProfile(agent)}${trialProfile(agent)}<h3>Короткий набор · время каждого прогона</h3>
     ${card.calibration.results
       .map((run) => {
         const times = run.runs_s.map(seconds).join(" · ");

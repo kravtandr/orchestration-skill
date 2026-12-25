@@ -40,19 +40,32 @@ def unreliable(item):
     return mature(item) and item["history"]["first_pass_pct"] < 80
 
 
+def quota_cost(item):
+    """Lexicographic proxies for pressure and host use, never convert tasks into tokens."""
+    return len(item["pressured"]), len(item["codex_blocks"]), item["host_work_s"]
+
+
 def score(doc, item, order):
-    cost = (len(item["pressured"]), item["host_work_s"]) if priority(doc) == "quota" else ()
+    cost = quota_cost(item) if priority(doc) == "quota" else ()
     return (unreliable(item), *cost, item["expected_s"], len(item["delegated"]), order)
 
 
 def checks_for(doc, assignments):
     """Rebuild the checklist from the full scope even when replanning pending blocks."""
-    checks = recommendation.acceptance_checks(recommendation.family_of(doc["kind"]))
+
+    def for_scope(scope):
+        return recommendation.acceptance_checks(
+            recommendation.scope_family(scope["kind"], scope["language"])
+        )
+
+    checks = for_scope(doc)
     for key, block in doc["blocks"].items():
-        checks.extend(recommendation.acceptance_checks(recommendation.family_of(block["kind"])))
+        checks.extend(for_scope(block))
         checks.extend(assignments[key].get("checks", ()))
     if any(b["targets"] for b in doc["blocks"].values()):
         checks.append("integrated_run")
+    if doc.get("critical"):
+        checks.append("independent_regression")
     return list(dict.fromkeys(checks))
 
 
@@ -87,6 +100,8 @@ def describe(doc, item):
         else sum(doc["blocks"][k]["seconds"] for k in owners)
     )
     item["pressured"] = [k for k, c in choices.items() if c.get("pressure") in ("reserve", "fast")]
+    item["codex_blocks"] = [k for k, c in choices.items() if c["agent"] == "codex"]
+    item["handoffs"] = sum(c["via"] == "child" for c in choices.values())
     item["test_buffer_s"] = test_buffers(doc, item)
     item["local_tests_on_path"] = [
         k
@@ -98,37 +113,72 @@ def describe(doc, item):
     item["checks"] = checks_for(doc, choices)
 
 
-def choose(doc, plans, order, baseline="solo", *, single_file=False):
+def choose(doc, plans, order, baseline="solo", *, short_work_s, author_s=None):
     """A speed forecast and a choice under uncertainty are deliberately separate."""
     available = [k for k, p in plans.items() if p["eligible"]]
     goal = priority(doc)
     link, basis = coupling(doc)
     one = plans[baseline]
+    single_file = baseline == "single"
+    work_s = author_s if single_file else doc.get("solo_s")
+    blocks = list(doc["blocks"].values())
+    # A test author can supply an independent check even on a short patch. Do not apply a
+    # study of whole implementations to research, review or a coordinator plus tester.
+    short = (
+        len(blocks) > 1
+        and all(b["targets"] and b["complexity"] == "bounded" for b in blocks)
+        and (single_file or len({b["role"] for b in blocks}) == 1)
+        and recommendation.short_work(
+            recommendation.scope_family(doc["kind"], doc["language"]),
+            doc["complexity"],
+            work_s,
+            short_work_s,
+        )
+    )
     fastest = min(available, key=lambda k: plans[k]["expected_s"], default=None)
     selected = min(available, key=lambda k: score(doc, plans[k], order[k]), default=None)
     reason = "no_eligible_plan"
     margin = 0
+    uncertainty = 0
     if selected:
         reason = "quota_headroom" if goal == "quota" else "shortest_estimate"
         if unreliable(plans[fastest]) and not unreliable(plans[selected]):
             reason = "first_pass_history"
         if not one["eligible"]:
             reason = "single_unavailable"
-        elif selected != baseline and goal != "quota" and not unreliable(one):
+        elif selected != baseline and not unreliable(one):
             candidate = plans[selected]
-            # An extra handoff is a tie-break, not an invented time penalty in the forecast.
-            if link == "shared" and len(doc["blocks"]) > 1:
-                margin = doc["startup_s"] + doc["integration_s"]
+            relief = goal == "quota" and quota_cost(candidate) < quota_cost(one)
+            if len(blocks) > 1 and not relief:
+                # The schedule already includes every transfer. Require evidence that the
+                # saving survives one more handoff or a historically slow delivery.
+                margin = doc["startup_s"] + (doc["integration_s"] if candidate["handoffs"] else 0)
+                if candidate["p80_s"] is not None:
+                    uncertainty = max(0, round(candidate["p80_s"] - candidate["expected_s"], 3))
                 comparable = mature(one) and mature(candidate)
-                # A standalone manifest is also an estimate. A guessed split is a weak
-                # reason to divide a shared contract until the project has its own data.
-                if not comparable and (single_file or ("solo_s" not in doc and goal == "balanced")):
+                if (
+                    (goal != "quota" or short)
+                    and link == "shared"
+                    and not comparable
+                    and (single_file or ("solo_s" not in doc and goal == "balanced"))
+                ):
                     selected = baseline
                     reason = (
                         "shared_unconfirmed_estimates" if single_file else "shared_without_baseline"
                     )
+                # The short-task result applies to a fast whole author. Other single
+                # authors lost to the split in two of the three separate controls.
+                elif (
+                    short
+                    and not comparable
+                    and goal != "quota"
+                    and (not single_file or one["codex_blocks"])
+                ):
+                    selected, reason = baseline, "short_whole_task"
                 elif candidate["expected_s"] + margin >= one["expected_s"]:
                     selected, reason = baseline, "within_one_handoff"
+                elif candidate["expected_s"] + uncertainty >= one["expected_s"]:
+                    selected, reason = baseline, "slow_tail_risk"
     return dict(
         recommended=selected,
         fastest=fastest,
@@ -137,6 +187,10 @@ def choose(doc, plans, order, baseline="solo", *, single_file=False):
         coupling=link,
         coupling_source=basis,
         margin_s=margin,
+        uncertainty_s=uncertainty,
+        short=short,
+        short_work_s=short_work_s,
+        whole_work_s=work_s,
         baseline="single_child" if single_file else "coordinator",
         baseline_s=one["expected_s"],
         baseline_eligible=one["eligible"],
@@ -176,6 +230,7 @@ def match_single(doc, single):
             for k in ("kind", "language", "complexity", "verify_s", "urgent", "external_check")
         )
         and priority(doc) == priority(single)
+        and doc.get("critical", False) == single.get("critical", False)
         and doc.get("guard_count", 0) == single.get("guard_count", 0)
         and all(not b["urgent"] or author["urgent"] for b in blocks)
         and all(not b["external_check"] or author["external_check"] for b in blocks)
@@ -198,7 +253,7 @@ def match_single(doc, single):
     )
 
 
-def compare_single(doc, plans, isolated, order):
+def compare_single(doc, plans, isolated, order, author_s):
     """Compare the best actual split to the isolated author, never to a host-only plan."""
     split = min(
         (k for k, p in plans.items() if p["eligible"] and p["delegated"]),
@@ -209,9 +264,17 @@ def compare_single(doc, plans, isolated, order):
     choices = {"single": author}
     if split:
         choices["file"] = plans[split]
-    decision = choose(doc, choices, {"single": 0, "file": 1}, baseline="single", single_file=True)
+    decision = choose(
+        doc,
+        choices,
+        {"single": 0, "file": 1},
+        baseline="single",
+        short_work_s=isolated["decision"]["short_work_s"],
+        author_s=author_s,
+    )
     return dict(
         decision=decision,
+        authors=isolated["authors"],
         single=author,
         exclusions=isolated["exclusions"],
         file_strategy=split,

@@ -8,13 +8,16 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from tools import outcome_study
+
 SKILL = ROOT / "adaptive-orchestrator"
 OUTPUT = ROOT / "site/skill-data.js"
 INDEX = ROOT / "site/index.html"
 LOCAL_ASSET = re.compile(r'((?:src|href)=")([\w-]+\.(?:js|css))(?:\?v=[0-9a-f]+)?(?=")')
 sys.path.insert(0, str(SKILL / "scripts"))
 import orchestrator
-from settings import field_study, parallelism as installed_comparison, profiles
+from settings import field_study, outcomes, parallelism as installed_comparison, profiles
 
 
 def revision():
@@ -138,12 +141,16 @@ def data():
     comparison = parallelism()
     if installed_comparison() != comparison_summary(comparison):
         raise ValueError("Rebuild the CLI comparison with tools/sync_site.py")
+    paired = outcome_study.summary()
+    if outcomes() != paired:
+        raise ValueError("Rebuild the crossover comparison with tools/sync_site.py")
     strategies = (SKILL / "references/strategies.md").read_text(encoding="utf-8")
     titles = re.findall(r"^\d+\. \*\*(.+?)\.\*\*", strategies, re.MULTILINE)
     return {
         "revision": revision(),
         "study": {key: study[key] for key in ("meta", "comparisons")},
         "parallelism": comparison,
+        "paired": paired,
         "advice": {
             "families": list(orchestrator.recommendation.FAMILIES),
             "min_history": orchestrator.recommendation.MIN_HISTORY,
@@ -152,6 +159,7 @@ def data():
             key: prefs[key]
             for key in (
                 "max_local",
+                "short_work_s",
                 "max_age_s",
                 "history_days",
                 "reserve_pct",
@@ -234,11 +242,13 @@ if __name__ == "__main__":
     cli.add_argument("--check", action="store_true")
     args = cli.parse_args()
     if not args.check:
-        summary = comparison_summary(parallelism())
-        exported = SKILL / "config/parallelism.json"
-        text = json.dumps(summary, ensure_ascii=False, indent=2) + "\n"
-        if not exported.exists() or exported.read_text(encoding="utf-8") != text:
-            exported.write_text(text, encoding="utf-8")
+        for exported, summary in (
+            (SKILL / "config/parallelism.json", comparison_summary(parallelism())),
+            (outcome_study.OUTPUT, outcome_study.summary()),
+        ):
+            text = json.dumps(summary, ensure_ascii=False, indent=2) + "\n"
+            if not exported.exists() or exported.read_text(encoding="utf-8") != text:
+                exported.write_text(text, encoding="utf-8")
     expected = render()
     html = INDEX.read_text(encoding="utf-8")
     versioned = versioned_index(html, expected)

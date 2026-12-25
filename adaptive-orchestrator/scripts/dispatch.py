@@ -8,6 +8,7 @@ import sys
 import time
 
 import acceptance
+import recommendation
 from discovery import discover, route
 import experience
 from runtime import command, coordinator, git, orca, require
@@ -177,6 +178,10 @@ def build(args, conf, snap, spec):
         text += "Reference files: " + json.dumps(inputs) + ". "
     if targets and args.agent == "opencode2" and args.kind != "calibration":
         text += QWEN_CHECKPOINTS
+    if targets and args.kind != "calibration":
+        family = recommendation.scope_family(args.kind, getattr(args, "language", "mixed"))
+        if family in recommendation.WORKER_CHECKS:
+            text += "Where applicable within scope: " + recommendation.WORKER_CHECKS[family] + " "
     text += "\n" + spec.strip()
     require(not args.after or args.plan, "Dependencies require --plan")
     require(not (args.plan and args.planned), "Choose one task operation")
@@ -289,7 +294,7 @@ def start(args, db, conf, spec, bench=None, extra_metrics=None, started=None, te
     return result
 
 
-def assess(db, ref, outcome=None, metrics=None, check=None, dry=False, keep=False):
+def assess(db, ref, outcome=None, metrics=None, check=None, dry=False, keep=False, *, follow_up=None):
     row = experience.lookup(db, ref)
     require(row["owner"] == digest(coordinator()), "Use the owning Orca session")
     require(row["dispatch"], "No dispatch. Confirm resolution with record.")
@@ -310,16 +315,41 @@ def assess(db, ref, outcome=None, metrics=None, check=None, dry=False, keep=Fals
         )
     vals = dict(proof["metrics"], **(metrics or {}))
     experience.valid_metrics(vals)
+    continuation = None
+    if follow_up is not None:
+        require(
+            check is not None
+            and not keep
+            and row["mode"] == "child"
+            and outcome == "reworked"
+            and proof["proof"] in ("verified", "launch")
+            and proof.get("handed_on_to")
+            and follow_up == proof.get("resource_owner"),
+            "Use accept ORIGINAL --outcome reworked --follow-up LAST for a checked child",
+        )
+        continuation = acceptance.confirm_owner(row["dispatch"], follow_up, proof)
+        count = vals.setdefault("corrections", continuation["corrections"])
+        require(
+            count >= continuation["corrections"] and int(count) == count,
+            "Corrections must include each follow-up",
+        )
+        proof["follow_up"] = dict(owner=follow_up, corrections=continuation["corrections"])
+    if check is not None and row["mode"] == "child" and proof.get("handed_on_to"):
+        require(
+            outcome == "reworked" and (keep or continuation),
+            "Child handed on. Use --outcome reworked with --follow-up LAST or --keep",
+        )
     if proof.get("completed"):
         vals.setdefault("review_s", round(max(0, time.time() - proof["completed"]), 3))
     seal = None
     if check is not None:
         require(row["status"] in ("active", "unknown"), "Attempt already evaluated")
         if row["mode"] == "child" and not keep:
+            approval = acceptance.accept(row["dispatch"], check, dry, continuation=continuation)
             if dry:
-                proof["acceptance"] = acceptance.accept(row["dispatch"], check, True)
+                proof["acceptance"] = approval
             else:
-                seal = acceptance.accept(row["dispatch"], check)
+                seal = approval
         elif not dry:
             require(
                 check and subprocess.run(check, stdout=sys.stderr).returncode == 0,

@@ -65,6 +65,8 @@ def advice_args(p):
         "--external-check", action="store_true", help="Independent acceptance suite available"
     )
     p.add_argument("--urgent", action="store_true")
+    p.add_argument("--critical", action="store_true", help="Require an independent parent check")
+    p.add_argument("--work-s", type=float, help="Estimated seconds for the whole job before checks")
     p.add_argument(
         "--local-only", action="store_true", help="Narrow to local workers for this decision"
     )
@@ -143,7 +145,13 @@ def parser():
         for k in experience.METRICS:
             p.add_argument("--" + k.replace("_", "-"), type=float)
         if op == "accept":
-            p.add_argument("--keep", action="store_true")
+            mode = p.add_mutually_exclusive_group()
+            mode.add_argument("--keep", action="store_true")
+            mode.add_argument(
+                "--follow-up",
+                metavar="LAST_DISPATCH",
+                help="Verify the owner of a corrected child with --outcome reworked",
+            )
             p.add_argument("--dry-run", action="store_true")
         else:
             p.add_argument("--confirmed-inactive", action="store_true")
@@ -254,6 +262,8 @@ def run(a, db, conf, check):
                 or a.complexity != "bounded"
                 or a.independent
                 or a.urgent
+                or a.critical
+                or a.work_s is not None
                 or a.local_only
                 or a.external_check
                 or a.input_bytes is not None
@@ -281,6 +291,8 @@ def run(a, db, conf, check):
                 history=history,
                 independent=a.independent,
                 urgent=a.urgent,
+                critical=a.critical,
+                work_s=a.work_s,
                 local_only=a.local_only,
                 external_check=a.external_check,
                 input_bytes=a.input_bytes,
@@ -327,6 +339,7 @@ def run(a, db, conf, check):
                 "allow_metered",
                 "allow_unverified",
                 "max_local",
+                "short_work_s",
                 "excluded_agents",
             )
         }
@@ -382,7 +395,9 @@ def run(a, db, conf, check):
         metrics = {k: getattr(a, k) for k in experience.METRICS if getattr(a, k) is not None}
         if a.op == "accept":
             require(bool(check) != a.dry_run, "Use --dry-run or -- followed by a parent check")
-            return dispatch.assess(db, a.ref, a.outcome, metrics, check, a.dry_run, a.keep)
+            return dispatch.assess(
+                db, a.ref, a.outcome, metrics, check, a.dry_run, a.keep, follow_up=a.follow_up
+            )
         if a.outcome == "defect":
             require(row["status"] in ("accepted", "reworked"), "Review the original result first")
             return experience.update(db, a.ref, a.outcome, metrics)

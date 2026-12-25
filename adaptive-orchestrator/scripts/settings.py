@@ -39,6 +39,10 @@ def config():
         require(type(conf[k]) is bool, "Expected boolean: " + k)
     for k in ("max_local", "history_days", "max_age_s"):
         require(type(conf[k]) is int and conf[k] > 0, "Expected positive integer: " + k)
+    require(
+        type(conf["short_work_s"]) is int and 0 <= conf["short_work_s"] <= 10**12,
+        "Expected a nonnegative short_work_s",
+    )
     for v in conf["reserve_pct"].values():
         require(type(v) in (float, int) and 0 <= v <= 100, "Invalid reserve")
     for agent, route in conf["routes"].items():
@@ -65,6 +69,11 @@ def field_study():
 def parallelism():
     """A single matched CLI contract, separate from profiles and project history."""
     return json.loads((ROOT / "config/parallelism.json").read_text())
+
+
+def outcomes():
+    """One crossover study. Its wall times never replace project history or task estimates."""
+    return json.loads((ROOT / "config/outcomes.json").read_text())
 
 
 def profiles(private=False):

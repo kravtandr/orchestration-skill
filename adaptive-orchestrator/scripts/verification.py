@@ -9,6 +9,7 @@ import sqlite3
 import subprocess
 import sys
 
+import followups
 from discovery import local_script
 from runtime import orca, require
 
@@ -250,6 +251,12 @@ def evidence(dispatch, agent, model):
         task=d["taskId"],
         workspace=worker["worktreeId"],
     )
+    if report.get("handedOnTo"):
+        # Hints only. This is the root's status, not evidence that the owner is done.
+        evidence["handed_on_to"] = report["handedOnTo"]
+        evidence["resource_owner"] = terminal.get("ownerDispatchId")
+        if all(terminal.get(k) for k in followups.IDENTITY):
+            evidence["session_key"] = followups.session_key(terminal)
     if d.get("completedAt"):
         evidence["metrics"].update(response_latency(dispatch))
         evidence["completed"] = timestamp(d["completedAt"])

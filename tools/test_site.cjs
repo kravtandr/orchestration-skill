@@ -148,6 +148,9 @@ async function handbook(page, go) {
   }
   for (const [query, cmd] of [
     ["--external-check", "recommend"],
+    ["--critical", "recommend"],
+    ["--work-s", "recommend"],
+    ["--follow-up", "accept"],
     ["--priority", "recommend"],
     ["--single-file", "team plan"],
     ["--guard", "team finish"],
@@ -161,7 +164,7 @@ async function handbook(page, go) {
 }
 
 async function research(page, go) {
-  const tabs = ["development", "context", "code", "teams", "testing", "parallelism", "method"];
+  const tabs = ["development", "context", "code", "teams", "testing", "parallelism", "outcomes", "method"];
   const counts = [20, 24, 8];
   for (const [idx, k] of tabs.entries()) {
     await go("#study/" + k);
@@ -342,6 +345,92 @@ async function parallelGuide(page, go) {
     await section.locator("a").click();
     await page.waitForSelector(".trial-lane");
   }
+}
+
+async function pairedGuide(page, go) {
+  await go("#team/balanced");
+  const open = () => page.waitForSelector('.study-tabs [aria-current][href="#study/outcomes"]');
+  await page.locator('.priority-foot a[href="#study/outcomes"]').press("Enter");
+  await open();
+  const data = await page.evaluate(() => skill.paired);
+  const row = page.locator(".paired-case");
+  assert.equal(await row.count(), 4);
+  const times = Object.values(data.cases).flatMap((r) => [r.codex.mean_s, r.balanced.mean_s]);
+  const bars = await page
+    .locator(".pair-series .pair-time i")
+    .evaluateAll((nodes) => nodes.map((el) => parseFloat(el.style.width)));
+  assert.equal(bars.length, times.length);
+  bars.forEach((pct, i) => assert.ok(Math.abs(pct - (100 * times[i]) / Math.max(...times)) < 0.001));
+  const fit = async (view, selector) => {
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 750 });
+      const problems = await page.evaluate(
+        (sel) =>
+          [...document.querySelectorAll(sel)]
+            .filter((el) => el.clientWidth && el.scrollWidth > el.clientWidth + 1)
+            .map((el) => [el.className || el.tagName, el.scrollWidth, el.clientWidth]),
+        "html," + selector,
+      );
+      assert.deepEqual(problems, [], view + " at " + width);
+    }
+  };
+  for (const [key, item] of Object.entries(data.cases)) {
+    const block = page.locator(`.paired-case[data-case="${key}"]`);
+    await block.locator("summary").press("Space");
+    assert.equal(await block.locator(".pair-repeat:visible").count(), 2);
+    assert.equal(await block.locator(".pair-control:visible").count(), item.control ? 1 : 0);
+    assert.deepEqual(
+      await block.locator(".pair-score b").allTextContents(),
+      [...item.codex.first, ...item.balanced.first].map((v) => v + "/" + item.total),
+    );
+  }
+  assert.match(await page.locator('[data-case="widgets"] .pair-more').innerText(), /37\/38 → 38\/38/);
+  for (const view of ["quality", "time"]) {
+    const button = page.locator(`[data-paired="${view}"]`);
+    await button.press(view === "quality" ? "Enter" : "Space");
+    assert.equal(await button.getAttribute("aria-pressed"), "true");
+    assert.ok(await button.evaluate((el) => document.activeElement === el));
+    assert.equal(await page.locator(".paired-case[open]").count(), 4);
+    assert.equal(await page.locator(".pair-score:visible").count(), view === "time" ? 0 : 16);
+    assert.equal(await page.locator(".pair-series .pair-time:visible").count(), view === "time" ? 8 : 0);
+    assert.deepEqual(
+      await page.locator(".pair-total:visible strong").allTextContents(),
+      view === "quality" ? ["6 из 8", "2 из 8", "0 из 8"] : ["8 мин 38 с", "15 мин 5 с", "+74,7 %"],
+    );
+    await page.click("#theme");
+    await fit(
+      view,
+      ".paired,.paired-case summary,.pair-total,.pair-series,.pair-score,.pair-grid,.pair-more,.pair-repeat",
+    );
+    assert.equal(await page.evaluate(() => location.hash), "#study/outcomes");
+  }
+  await page.goBack();
+  await page.waitForSelector(".team-policy");
+  await page.goForward();
+  await open();
+  for (const [agent, profile] of Object.entries(data.profiles)) {
+    await go("#models/" + agent);
+    const panel = page.locator(".model[open] .model-paired");
+    await panel.waitFor();
+    const values = Object.values(profile.execution_s).flatMap((items) => Object.values(items).flat());
+    const expected = values.map((n) => n.toLocaleString("ru-RU", { maximumFractionDigits: 1 }) + "\u00a0с");
+    assert.deepEqual(await panel.locator(".field-list div:not(:first-child) b").allTextContents(), expected);
+    assert.doesNotMatch(await panel.innerText(), /undefined|NaN/);
+    if (agent === "cursor") assert.match(await panel.innerText(), /только настройка запуска/);
+    await fit(agent, ".model[open] .model-paired,.model[open] .model-paired .field-list > div");
+    await panel.locator('a[href="#study/outcomes"]').click();
+    await open();
+  }
+  for (const name of ["choice", "measures"]) {
+    await go("#resources/" + name);
+    await page.locator('.page a[href="#study/outcomes"]').first().click();
+    await open();
+  }
+  await go("#overview");
+  await page.click("#find");
+  await page.fill("#query", "парные замеры");
+  await page.keyboard.press("Enter");
+  await open();
 }
 
 async function deliveryGuide(page, go) {
@@ -538,6 +627,8 @@ async function run(engine) {
   }
   await preview(app, research, engine);
   console.log(engine, "study sections, controls, navigation and", widths.length, "viewports passed");
+  await preview(app, pairedGuide, engine);
+  console.log(engine, "paired outcomes, metric bars, model evidence and keyboard passed");
   await preview(app, parallelGuide, engine);
   console.log(engine, "four run timelines, search, keyboard and model navigation passed");
   await preview(app, handbook, engine);

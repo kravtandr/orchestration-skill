@@ -52,11 +52,15 @@ def commands(sub):
             p.add_argument(
                 "--file", type=Path, required=True, help="Private JSON manifest, - for stdin"
             )
-        if name == "plan":
+        if name in ("plan", "start", "launch"):
             p.add_argument(
                 "--single-file",
                 type=Path,
-                help="Also compare a separate one-child manifest with matching inputs and targets",
+                help=(
+                    "Match the saved one-child alternative without changing the selected plan"
+                    if name == "launch"
+                    else "Also compare a separate one-child manifest with matching inputs and targets"
+                ),
             )
         if name in ("plan", "start", "replan", "next", "launch"):
             p.add_argument(
@@ -164,23 +168,39 @@ def prepare(a, db, conf, snap, doc, private, history):
         native_slots=a.native_slots,
         prior=prior,
         full_reviews=full_reviews,
+        partial=bool(fixed),
     )
+    comparison = None
+    if getattr(a, "single_file", None):
+        require(str(a.single_file) != "-" or str(a.file) != "-", "Use stdin only once")
+        require(a.action == "plan" or a.strategy == "auto", "Select one file for a forced strategy")
+        one, files = read_manifest(a.single_file)
+        policy.match_single(doc, one)
+        separate = planner.compare(one, files, conf, snap, history=history, prior=prior)
+        key, block = next(iter(one["blocks"].items()))
+        author = separate["plans"]["parallel"]["assignment"][key]
+        comparison = policy.compare_single(
+            doc,
+            result["plans"],
+            separate,
+            {k: len(v) for k, v in planner.PLANS.items()},
+            planner.block_seconds(block, author) if author["via"] == "child" else None,
+        )
+        result["comparison"] = comparison
+        selected = comparison["decision"]["recommended"]
+        result["selection"] = dict(
+            manifest=selected, strategy=comparison[selected + "_strategy"] if selected else None
+        )
     if a.action == "plan":
-        if a.single_file:
-            require(str(a.single_file) != "-" or str(a.file) != "-", "Use stdin only once")
-            one, files = read_manifest(a.single_file)
-            policy.match_single(doc, one)
-            separate = planner.compare(one, files, conf, snap, history=history, prior=prior)
-            # A child runs via parallel with one block. Never rewrite a manifest or
-            # silently replace an explicit coordinator, review or file assignment.
-            result["comparison"] = policy.compare_single(
-                doc,
-                result["plans"],
-                separate,
-                {k: len(v) for k, v in planner.PLANS.items()},
-            )
         return result
     key = result["recommended"] if a.strategy == "auto" else a.strategy
+    selected = "file"
+    if comparison:
+        selected = result["selection"]["manifest"]
+        require(selected, "No eligible manifest")
+        key = result["selection"]["strategy"]
+        if selected == "single":
+            doc, result = one, separate
     require(
         key and result["plans"][key]["eligible"],
         "No eligible plan for this choice; inspect team plan",
@@ -197,9 +217,11 @@ def prepare(a, db, conf, snap, doc, private, history):
     return dict(
         team=team,
         strategy=key,
-        recommended=result["recommended"],
-        decision=result["decision"],
+        manifest=selected,
+        recommended=key if comparison else result["recommended"],
+        decision=comparison["decision"] if comparison else result["decision"],
         guard_count=doc.get("guard_count", 0),
+        critical=doc.get("critical", False),
         plan=plan,
         scope="pending_only" if current else "whole",
         revision=current["revision"] + 1 if current else 1,
@@ -296,6 +318,7 @@ def wave(db, run, conf, snap, history, native_slots, private=None, only=()):
                 history,
                 (private or {}).get(k),
                 priority=policy.priority(run["doc"]),
+                whole=len(blocks) == 1,
             )
             match = next(
                 (
@@ -313,11 +336,17 @@ def wave(db, run, conf, snap, history, native_slots, private=None, only=()):
                 if routes:
                     reconsider[k] = routes[0]["agent"]
                 continue
+            authors = {}
+            if len(blocks) == 1 and via == "child":
+                authors = planner.whole_authors(
+                    run["doc"], routes, slots, ledger.prior(db, conf["history_days"])
+                )
             preferred = planner.select_route(
                 b,
                 routes,
                 Counter(),
                 priority=policy.priority(run["doc"]),
+                author_plans=authors,
                 critical=k in run["plan"]["critical_path"]
                 or policy.tight_test(run["doc"], run["plan"].get("test_buffer_s", {}), k),
             )
@@ -338,6 +367,7 @@ def wave(db, run, conf, snap, history, native_slots, private=None, only=()):
         complete=complete,
         finish_ready=can_finish(run, last),
         guard_count=run["doc"].get("guard_count", 0),
+        critical=run["doc"].get("critical", False),
         checks=run["plan"].get("checks", []),
         reconsider=reconsider,
         next_assignments={k: choices[k] for k in ready},
@@ -588,6 +618,13 @@ def handle(a, db, conf, check, parse, ask):
     if a.action in ("next", "launch"):
         run = ledger.load(db, a.team)
         if private is not None:
+            if a.single_file:
+                require(str(a.single_file) != "-" or str(a.file) != "-", "Use stdin only once")
+                one, files = read_manifest(a.single_file)
+                policy.match_single(doc, one)
+                # A later quota change must not switch a saved plan to the other manifest.
+                if run["doc"] == one:
+                    doc, private = one, files
             require(doc == run["doc"], "Manifest changed. Replan first")
     snap = discovery.discover(db, conf)
     history = experience.recent(db, conf["history_days"], project=experience.project())
