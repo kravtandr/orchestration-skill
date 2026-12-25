@@ -37,17 +37,36 @@ def mature(item):
 
 
 def unreliable(item):
-    return mature(item) and item["history"]["first_pass_pct"] < 80
+    history = item.get("history") or {}
+    samples = history.get("quality_n", history.get("n", 0))
+    return samples >= recommendation.MIN_HISTORY and history["first_pass_pct"] < 80
 
 
 def quota_cost(item):
-    """Lexicographic proxies for pressure and host use, never convert tasks into tokens."""
-    return len(item["pressured"]), len(item["codex_blocks"]), item["host_work_s"]
+    """Separate proxies, not a sum of different providers' percentage points."""
+    return (
+        len(item["pressured"]),
+        len(item["codex_blocks"]),
+        item["host_work_s"],
+        len(item["subscription_blocks"]),
+    )
 
 
 def score(doc, item, order):
-    cost = quota_cost(item) if priority(doc) == "quota" else ()
-    return (unreliable(item), *cost, item["expected_s"], len(item["delegated"]), order)
+    # A cheaper route must not buy headroom by extending the forecast. A known
+    # long tail is part of that forecast even when the coordinator is ineligible.
+    goal = priority(doc)
+    cost = quota_cost(item) if goal == "quota" else ()
+    if goal == "balanced":
+        cost = (len(item["pressured"]), len(item["subscription_blocks"]))
+    return (
+        unreliable(item),
+        max(item["expected_s"], item["p80_s"] or 0),
+        item["expected_s"],
+        *cost,
+        len(item["delegated"]),
+        order,
+    )
 
 
 def checks_for(doc, assignments):
@@ -101,6 +120,8 @@ def describe(doc, item):
     )
     item["pressured"] = [k for k, c in choices.items() if c.get("pressure") in ("reserve", "fast")]
     item["codex_blocks"] = [k for k, c in choices.items() if c["agent"] == "codex"]
+    item["subscription_blocks"] = [k for k, c in choices.items() if c["billing"] == "subscription"]
+    item["local_blocks"] = [k for k, c in choices.items() if c["billing"] == "local"]
     item["handoffs"] = sum(c["via"] == "child" for c in choices.values())
     item["test_buffer_s"] = test_buffers(doc, item)
     item["local_tests_on_path"] = [
@@ -124,17 +145,18 @@ def choose(doc, plans, order, baseline="solo", *, short_work_s, author_s=None):
     blocks = list(doc["blocks"].values())
     # A test author can supply an independent check even on a short patch. Do not apply a
     # study of whole implementations to research, review or a coordinator plus tester.
-    short = (
+    bounded = (
         len(blocks) > 1
         and all(b["targets"] and b["complexity"] == "bounded" for b in blocks)
         and (single_file or len({b["role"] for b in blocks}) == 1)
-        and recommendation.short_work(
-            recommendation.scope_family(doc["kind"], doc["language"]),
-            doc["complexity"],
-            work_s,
-            short_work_s,
-        )
+        and doc["complexity"] == "bounded"
+        and recommendation.scope_family(doc["kind"], doc["language"])
+        in recommendation.SHORT_FAMILIES
     )
+    # Keep the old descriptive flag for clients. It is not a decision switch.
+    short = bool(bounded and work_s and work_s <= short_work_s)
+    scale = work_s or sum(b["seconds"] for b in blocks)
+    cold_margin = 0
     fastest = min(available, key=lambda k: plans[k]["expected_s"], default=None)
     selected = min(available, key=lambda k: score(doc, plans[k], order[k]), default=None)
     reason = "no_eligible_plan"
@@ -142,43 +164,34 @@ def choose(doc, plans, order, baseline="solo", *, short_work_s, author_s=None):
     uncertainty = 0
     if selected:
         reason = "quota_headroom" if goal == "quota" else "shortest_estimate"
+        if selected != fastest and plans[fastest]["p80_s"]:
+            reason = "slow_tail_risk"
+            uncertainty = max(0, round(plans[fastest]["p80_s"] - plans[fastest]["expected_s"], 3))
         if unreliable(plans[fastest]) and not unreliable(plans[selected]):
             reason = "first_pass_history"
         if not one["eligible"]:
             reason = "single_unavailable"
         elif selected != baseline and not unreliable(one):
             candidate = plans[selected]
-            relief = goal == "quota" and quota_cost(candidate) < quota_cost(one)
-            if len(blocks) > 1 and not relief:
-                # The schedule already includes every transfer. Require evidence that the
-                # saving survives one more handoff or a historically slow delivery.
-                margin = doc["startup_s"] + (doc["integration_s"] if candidate["handoffs"] else 0)
-                if candidate["p80_s"] is not None:
-                    uncertainty = max(0, round(candidate["p80_s"] - candidate["expected_s"], 3))
-                comparable = mature(one) and mature(candidate)
-                if (
-                    (goal != "quota" or short)
-                    and link == "shared"
-                    and not comparable
-                    and (single_file or ("solo_s" not in doc and goal == "balanced"))
-                ):
-                    selected = baseline
-                    reason = (
-                        "shared_unconfirmed_estimates" if single_file else "shared_without_baseline"
-                    )
-                # The short-task result applies to a fast whole author. Other single
-                # authors lost to the split in two of the three separate controls.
-                elif (
-                    short
-                    and not comparable
-                    and goal != "quota"
-                    and (not single_file or one["codex_blocks"])
-                ):
-                    selected, reason = baseline, "short_whole_task"
-                elif candidate["expected_s"] + margin >= one["expected_s"]:
-                    selected, reason = baseline, "within_one_handoff"
-                elif candidate["expected_s"] + uncertainty >= one["expected_s"]:
-                    selected, reason = baseline, "slow_tail_risk"
+            # Even quota optimization must survive a handoff. Cold estimates of
+            # a whole author are noisy: taper the prior instead of a step at T.
+            margin = doc["startup_s"] + (doc["integration_s"] if candidate["handoffs"] else 0)
+            uncertainty = max(0, round((candidate["p80_s"] or 0) - candidate["expected_s"], 3))
+            comparable = mature(one) and mature(candidate)
+            if bounded and not comparable and (not single_file or one["codex_blocks"]):
+                cold_margin = round(short_work_s**2 / max(scale, short_work_s), 3)
+            gain = round(one["expected_s"] - candidate["expected_s"], 3)
+            if link == "shared" and not comparable and (single_file or "solo_s" not in doc):
+                selected = baseline
+                reason = (
+                    "shared_unconfirmed_estimates" if single_file else "shared_without_baseline"
+                )
+            elif gain <= margin:
+                selected, reason = baseline, "within_one_handoff"
+            elif gain <= uncertainty:
+                selected, reason = baseline, "slow_tail_risk"
+            elif gain <= cold_margin:
+                selected, reason = baseline, "cold_start_margin"
     return dict(
         recommended=selected,
         fastest=fastest,
@@ -187,6 +200,8 @@ def choose(doc, plans, order, baseline="solo", *, short_work_s, author_s=None):
         coupling=link,
         coupling_source=basis,
         margin_s=margin,
+        cold_margin_s=cold_margin,
+        required_gain_s=max(margin, cold_margin, uncertainty),
         uncertainty_s=uncertainty,
         short=short,
         short_work_s=short_work_s,

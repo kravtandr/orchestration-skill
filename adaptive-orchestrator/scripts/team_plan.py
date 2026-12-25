@@ -344,6 +344,7 @@ def candidates(b, conf, snap, slots, history, files=None, *, priority="balanced"
                         model="host",
                         billing=row["billing"],
                         route_key=route_key(account_route(conf, snap, "codex")),
+                        pressure=row["pressure"],
                         warnings=["host_tool_required", "identity_reported"],
                         checks=recommendation.acceptance_checks(advice["family"], row),
                     )
@@ -398,7 +399,7 @@ def whole_estimate(doc, assignments):
     return "solo_s" in doc and all(c["via"] == "coordinator" for c in assignments.values())
 
 
-def estimate(doc, assignments, slots):
+def estimate(doc, assignments, slots, *, delays=None):
     """Integration occupies the coordinator and gates dependent blocks. Final verification is serial."""
     tasks, outputs = [], {}
     native = 0
@@ -412,7 +413,7 @@ def estimate(doc, assignments, slots):
         via = choice["via"]
         local = choice["billing"] == "local"
         owner = "coordinator" if via == "coordinator" else "agent:" + key
-        seconds_est = block_seconds(b, choice)
+        seconds_est = block_seconds(b, choice) + (delays or {}).get(key, 0)
         if whole:
             seconds_est = doc["solo_s"] * (b["seconds"] / total)
         if via != "coordinator":
@@ -488,29 +489,36 @@ def select_route(
         local = c["billing"] == "local"
         save = priority == "quota" and not b["urgent"]
         speed = priority == "speed" or b["urgent"]
-        short_codex = c.get("short") and agent == "codex" and not save
         # Off-path Qwen can be valuable. On a tie, avoid waiting for a long local
         # test generation if a suitable subscription can complete the same work.
-        variable = critical and b["role"] == "tests" and local and not save and not measured
+        variable = critical and local and not measured
         duration = block_seconds(b, c) + (local_wait if local else 0)
         author = authors.get(agent, {})
+        prefer_whole = (
+            bool(author)
+            and agent == "codex"
+            and not save
+            and b["complexity"] == "bounded"
+            and recommendation.scope_family(b["kind"], b["language"])
+            in recommendation.SHORT_FAMILIES
+        )
         if author:
             # Compare full schedules, each including the common handoff and check once.
-            duration = author["expected_s"]
+            duration = max(author["expected_s"], author["p80_s"] or 0)
         # Use project acceptance medians only to break equally timed alternatives.
         # Adding them to the timeline would charge transfer and checks twice.
         observed = c["history"]["median_s"] if measured else 0
         return (
             c.get("needs_review", False),
             policy.unreliable(c) or policy.unreliable(author),
-            pressure == "reserve" and not speed and not short_codex,
-            c.get("queued", False),
-            pressure == "fast" and save,
-            save and agent == "codex",
+            c.get("queued", False) or "local_load_unknown" in c.get("warnings", []),
             duration,
             observed,
             variable,
-            pressure == "fast" and not speed and not short_codex,
+            pressure == "reserve" and not speed and not prefer_whole,
+            pressure == "fast" and not speed and not prefer_whole,
+            save and agent == "codex",
+            save and not local,
             extra if not speed else 0,
             index,
         )
@@ -518,7 +526,7 @@ def select_route(
     return options[min(range(len(options)), key=cost)]
 
 
-def schedule_choices(doc, assignment, options, slots, strategy):
+def schedule_choices(doc, assignment, options, slots, strategy, authors):
     """Compare the local queue with eligible subscription alternatives before freezing routes."""
     path = estimate(doc, assignment, slots)
     priority = policy.priority(doc)
@@ -545,31 +553,83 @@ def schedule_choices(doc, assignment, options, slots, strategy):
     # Substitute only eligible, unpinned routes. Recompute the complete schedule
     # so a different local queue or transfer order cannot erase the benefit.
     def protect(timing, proposed):
-        if priority == "quota":
-            return timing, proposed
         rerouted = proposed.copy()
         buffers = policy.test_buffers(doc, timing)
-        for k in buffers:
-            if proposed[k]["billing"] != "local" or not policy.tight_test(doc, buffers, k):
+        for k, route in proposed.items():
+            if route["billing"] != "local" or not doc["blocks"][k]["targets"]:
+                continue
+            if k not in timing["critical_path"] and not policy.tight_test(doc, buffers, k):
                 continue
             b = doc["blocks"][k]
             if len(options[k]) > 1:
                 other = Counter(c["agent"] for j, c in rerouted.items() if j != k)
-                rerouted[k] = select_route(b, options[k], other, priority=priority, critical=True)
+                rerouted[k] = select_route(
+                    b, options[k], other, priority=priority, critical=True, author_plans=authors
+                )
         if rerouted != proposed:
             alternate = estimate(doc, rerouted, slots)
             if alternate["duration_s"] <= timing["duration_s"]:
                 return alternate, rerouted
         return timing, proposed
 
-    yield protect(path, assignment)
+    def variants(timing, proposed):
+        timing, proposed = protect(timing, proposed)
+        yield timing, proposed
+        # Try idle local capacity for background work even if its individual
+        # estimate is slower. A stressed schedule must fit the same deadline.
+        if priority == "speed" or not slots["local"]:
+            return
+        opportunities = {}
+        for key, current in proposed.items():
+            b = doc["blocks"][key]
+            if (
+                current["billing"] != "subscription"
+                or b["urgent"]
+                or (b["role"] == "work" and not b["external_check"])
+            ):
+                continue
+            local = next((r for r in options[key] if r["billing"] == "local"), None)
+            if (
+                not local
+                or local.get("queued")
+                or "local_load_unknown" in local["warnings"]
+                or local.get("needs_review")
+                or policy.unreliable(local)
+            ):
+                continue
+            if policy.mature(current) and (
+                not policy.mature(local)
+                or local["history"]["first_pass_pct"] < current["history"]["first_pass_pct"]
+            ):
+                continue
+            opportunities[key] = local
+
+        # A long job must not disqualify a short independent one. Try shortest
+        # prefixes, halving on failure to bound the number of DAG simulations.
+        keys = sorted(
+            opportunities, key=lambda k: block_seconds(doc["blocks"][k], opportunities[k])
+        )
+        while keys:
+            spare = {**proposed, **{k: opportunities[k] for k in keys}}
+            delays = dict.fromkeys(keys, doc["startup_s"] + doc["integration_s"])
+            stressed = estimate(doc, spare, slots, delays=delays)
+            if stressed["duration_s"] <= timing["duration_s"] and not set(keys).intersection(
+                stressed["critical_path"]
+            ):
+                actual = estimate(doc, spare, slots)
+                if actual["duration_s"] <= timing["duration_s"]:
+                    yield actual, spare
+                    return
+            keys = keys[: len(keys) // 2]
+
+    yield from variants(path, assignment)
 
     # Evaluate one coordinator variant at a time even for a very wide plan.
     if strategy == "parallel" and not any(c["via"] == "coordinator" for c in assignment.values()):
         for k, b in doc["blocks"].items():
             if b["via"] == "auto" and not b["agent"] and b["role"] == "work":
                 variant = {**assignment, k: coordinator_choice()}
-                yield protect(estimate(doc, variant, slots), variant)
+                yield from variants(estimate(doc, variant, slots), variant)
 
 
 def reviewers(blocks):
@@ -690,7 +750,7 @@ def compare(
                 choice = coordinator_choice()
             assignment[k] = choice
 
-        variants = schedule_choices(doc, assignment, options, slots, strategy)
+        variants = schedule_choices(doc, assignment, options, slots, strategy, authors)
         results[strategy] = min(
             (
                 evaluate(doc, strategy, path, selected, full_reviews, prior)

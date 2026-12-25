@@ -476,6 +476,11 @@ async function deliveryGuide(page, go) {
   await page.click(".delivery-study a[href='#commands/team%20plan']");
   await page.waitForSelector('[data-command="team plan"][open]');
   await page.click("#find");
+  await page.fill("#query", "cold_margin_s плавный запас");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector('.priority-switch [aria-current][href="#team/balanced"]');
+  assert.match(await page.locator(".priority-body").innerText(), /required_gain_s/);
+  await page.click("#find");
   await page.fill("#query", "приоритет баланс");
   await page.keyboard.press("Enter");
   await page.waitForSelector('.priority-switch [aria-current][href="#team/balanced"]');

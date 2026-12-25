@@ -200,12 +200,13 @@ class Decisions(TeamFixture):
         self.assertFalse(self.team("plan", doc=review)["decision"]["short"])
 
     def test_threshold_and_whole_estimates_only(self):
-        for size, expected in ((210, True), (210.1, False)):
+        for size, expected in ((210, True), (210.1, False), (211, False)):
             split, single = manifests()
             single["blocks"][0]["seconds"] = size
             pair = self.compare(split, single)["comparison"]
             self.assertEqual(pair["decision"]["short"], expected)
-            self.assertEqual(pair["decision"]["recommended"], "single" if expected else "file")
+            self.assertEqual(pair["decision"]["recommended"], "single")
+            self.assertGreater(pair["decision"]["cold_margin_s"], 208)
             self.assertFalse(self.team("plan", doc=split)["decision"]["short"])
         self.conf["short_work_s"] = 0
         self.assertEqual(self.compare(*manifests())["selection"]["manifest"], "file")
@@ -382,7 +383,7 @@ class Decisions(TeamFixture):
             def decision():
                 return self.compare(split, one)["comparison"]["decision"]
 
-            self.assertEqual(decision()["reason"], "short_whole_task")
+            self.assertEqual(decision()["reason"], "cold_start_margin")
             prior[split_key] = observation()
             self.assertEqual(decision()["recommended"], "file")
             prior[split_key] = observation(p80=2)

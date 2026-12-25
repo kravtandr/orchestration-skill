@@ -188,9 +188,24 @@ def prepare(a, db, conf, snap, doc, private, history):
         )
         result["comparison"] = comparison
         selected = comparison["decision"]["recommended"]
-        result["selection"] = dict(
-            manifest=selected, strategy=comparison[selected + "_strategy"] if selected else None
-        )
+        strategy = comparison[selected + "_strategy"] if selected else None
+        # --single-file adds an option; it must not silently remove the host.
+        if result["plans"]["solo"]["eligible"]:
+            choices = {"solo": result["plans"]["solo"]}
+            if selected:
+                choices["single" if selected == "single" else strategy] = (
+                    comparison["single"] if selected == "single" else result["plans"][strategy]
+                )
+            host = policy.choose(
+                doc,
+                choices,
+                {name: index for index, name in enumerate(choices)},
+                short_work_s=conf["short_work_s"] if selected == "file" else 0,
+            )
+            comparison["host_decision"] = host
+            if host["recommended"] == "solo":
+                selected, strategy = "file", "solo"
+        result["selection"] = dict(manifest=selected, strategy=strategy)
     if a.action == "plan":
         return result
     key = result["recommended"] if a.strategy == "auto" else a.strategy
@@ -219,7 +234,9 @@ def prepare(a, db, conf, snap, doc, private, history):
         strategy=key,
         manifest=selected,
         recommended=key if comparison else result["recommended"],
-        decision=comparison["decision"] if comparison else result["decision"],
+        decision=comparison.get("host_decision", comparison["decision"])
+        if comparison
+        else result["decision"],
         guard_count=doc.get("guard_count", 0),
         critical=doc.get("critical", False),
         plan=plan,

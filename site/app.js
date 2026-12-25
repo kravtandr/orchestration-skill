@@ -398,7 +398,7 @@ for (const [key, plan] of Object.entries(teamPlans))
 for (const [key, [, name, desc]] of Object.entries(teamModes))
   index(name, "team/" + key, [desc, key, "Команда"]);
 for (const [key, row] of Object.entries(teamPriorities))
-  index("Приоритет · " + row.name, "team/" + key, [row.heading, row.text, row.detail, key, "priority"]);
+  index("Приоритет · " + row.name, "team/" + key, [row.heading, row.text, row.detail, key, "priority", key === "balanced" ? "v2 cold_margin_s плавный запас" : ""]);
 for (const [key, n] of Object.entries(nodes)) index(n.name, "overview/" + key, [n.lead, n.points, n.label]);
 for (const [section, items] of Object.entries({ strategies, resources: resourceSections }))
   for (const [key, [name, , ...text]] of Object.entries(items)) {

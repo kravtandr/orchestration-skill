@@ -108,9 +108,9 @@ class Delivery(TeamFixture):
         self.assertEqual(p["plans"]["solo"]["expected_s"], 135)
         self.assertIn("known_fault", p["plans"]["solo"]["checks"])
         self.assertIn("integrated_run", p["plans"]["solo"]["checks"])
+        self.assertEqual(self.team("plan", doc=dict(raw, priority="speed"))["recommended"], "solo")
         for change in (
             dict(coupling="independent"),
-            dict(priority="speed"),
             dict(complexity="large"),
         ):
             self.assertNotEqual(self.team("plan", doc=dict(raw, **change))["recommended"], "solo")
@@ -126,6 +126,9 @@ class Delivery(TeamFixture):
         self.assertEqual(self.team("plan", doc=raw)["decision"]["coupling_source"], "shared_inputs")
         self.assertEqual(self.team("plan", doc=raw)["recommended"], "solo")
         raw["coupling"] = "independent"
+        self.assertEqual(self.team("plan", doc=raw)["decision"]["reason"], "cold_start_margin")
+        for block_spec in raw["blocks"]:
+            block_spec["seconds"] = 300
         self.assertEqual(self.team("plan", doc=raw)["recommended"], "parallel")
 
     def test_whole_forecast_preserves_dag_and_has_a_distinct_history(self):
@@ -158,12 +161,12 @@ class Delivery(TeamFixture):
         raw["solo_s"] += 1
         self.assertNotEqual(self.team("plan", doc=raw)["recommended"], "solo")
 
-    def test_quota_mode_offloads_host_urgent_takes_precedence(self):
+    def test_quota_mode_protects_host_deadline_urgent_takes_precedence(self):
         plan = self.team("plan", doc=parts(priority="quota", solo_s=1))
         winner = plan["plans"][plan["recommended"]]
-        self.assertEqual(winner["host_work_s"], 0)
-        self.assertEqual(plan["decision"]["reason"], "quota_headroom")
-        self.assertLess(plan["decision"]["gain_s"], 0)
+        self.assertEqual(winner["host_work_s"], 1)
+        self.assertEqual(plan["recommended"], "solo")
+        self.assertEqual(plan["decision"]["gain_s"], 0)
         urgent = self.team("plan", doc=parts(priority="quota", urgent=True, solo_s=1))
         self.assertEqual(urgent["decision"]["priority"], "speed")
         self.assertEqual(urgent["recommended"], "solo")
@@ -209,9 +212,7 @@ class Delivery(TeamFixture):
             self.assertEqual(guarded["assignment"]["suite"]["agent"], "opencode2")
             self.assertEqual(guarded["local_tests_on_path"], ["suite"])
         raw["priority"] = "quota"
-        self.assertEqual(
-            self.team("plan", doc=raw)["plans"]["tests"]["local_tests_on_path"], ["suite"]
-        )
+        self.assertFalse(self.team("plan", doc=raw)["plans"]["tests"]["local_tests_on_path"])
 
     def test_critical_tie_keeps_local_when_comparable_project_results_are_better(self):
         raw = parts(coupling="independent")
@@ -310,9 +311,11 @@ class Delivery(TeamFixture):
         revised = team_plan.compare(doc, private, self.conf, self.snap, prior=history)
         best = revised["plans"]["parallel"]
         self.assertNotEqual(best["signature"], original["signature"])
-        self.assertEqual(best["assignment"]["logic"]["via"], "child")
+        # The host can now keep the implementation and change only the slow tester.
+        self.assertEqual(best["assignment"]["logic"]["via"], "coordinator")
+        self.assertNotEqual(best["assignment"]["suite"]["agent"], original["assignment"]["suite"]["agent"])
         self.assertLess(best["expected_s"], original["duration_s"] * 2.5)
-        self.assertGreater(best["duration_s"], original["duration_s"])
+        self.assertEqual(best["duration_s"], original["duration_s"])
         self.assertEqual(best["source"], "estimates")
 
     def test_replan_estimates_only_remaining_blocks_and_preserves_checks(self):
@@ -483,5 +486,5 @@ class Delivery(TeamFixture):
         for manifest in (split, single):
             manifest.update(priority="quota", coupling="shared")
         self.assertEqual(
-            self.compare(split, single)["comparison"]["decision"]["recommended"], "file"
+            self.compare(split, single)["comparison"]["decision"]["recommended"], "single"
         )

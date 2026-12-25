@@ -210,15 +210,15 @@ def rank(
     external_check,
     use_project_times,
     priority="balanced",
-    short=False,
+    whole=False,
 ):
     """Prefer comparable evidence. Never score other work from an average across tasks."""
     agent, obs, history = row["agent"], row["evidence"], row["history"]
     learned = history and history["n"] >= MIN_HISTORY
     conditional = "needs_independent_block_and_check" in row["warnings"]
     base = (conditional, row["needs_review"])
-    slowdown = row["queued"] or row["pressure"] == "fast"
-    prefer_whole = short and priority != "quota"
+    slowdown = row["queued"] or "local_load_unknown" in row["warnings"] or row["pressure"] == "fast"
+    prefer_whole = whole and priority != "quota"
     reserve = row["pressure"] == "reserve" and not (
         urgent or priority == "speed" or prefer_whole and agent == "codex"
     )
@@ -241,8 +241,9 @@ def rank(
         # Compare each pool to its own budget. Never add percentages or infer a cost.
         return base + (
             rework,
+            speed if use_project_times or not independent else 0,
             reserve,
-            row["queued"] or row["pressure"] == "fast",
+            slowdown,
             agent == "codex",
             max(row["active"], row["workspace_live"]),
             row["billing"] != "local",
@@ -271,9 +272,9 @@ def rank(
     else:
         preferred = ("opencode2", "kimi")
     return base + (
+        rework,
         reserve,
         slowdown,
-        rework,
         max(row["active"], row["workspace_live"]),
         agent not in preferred,
         pace,
@@ -375,6 +376,12 @@ def recommend(
     require(mode in ("worker", "child"), "Expected a visible Orca execution mode")
     study = settings.field_study()
     short = mode == "child" and short_work(family, complexity, work_s, conf["short_work_s"])
+    whole = (
+        mode == "child"
+        and work_s is not None
+        and complexity == "bounded"
+        and family in SHORT_FAMILIES
+    )
     reference = reference_size(study["profiles"], family, input_bytes)
     cards = settings.profiles(private=True)
     load = snap.get("workload", {})
@@ -470,13 +477,13 @@ def recommend(
     use_project_times = comparable_times(candidates, family)
     candidates.sort(
         key=lambda row: rank(
-            row, family, urgent, independent, external_check, use_project_times, priority, short
+            row, family, urgent, independent, external_check, use_project_times, priority, whole
         )
     )
     winner = candidates[0] if candidates else None
-    short_owner = short and priority != "quota" and winner and winner["agent"] == "codex"
+    whole_owner = whole and priority != "quota" and winner and winner["agent"] == "codex"
     strategy = (
-        "parallel_if_shorter" if independent and not (urgent or short_owner) else "single_owner"
+        "parallel_if_shorter" if independent and not (urgent or whole_owner) else "single_owner"
     )
     if complexity == "trivial" or family in ("architecture", "integration"):
         strategy = "coordinator"
@@ -495,7 +502,7 @@ def recommend(
         if "independent_regression" not in checks:
             checks.append("independent_regression")
     if short:
-        reasons.append("short_whole_task" if short_owner else "compare_whole_author")
+        reasons.append("short_whole_task" if whole_owner else "compare_whole_author")
     if priority == "quota":
         reasons.append("conserve_codex")
     if priority != "balanced":
@@ -519,7 +526,7 @@ def recommend(
             reasons.append("independent_acceptance_required")
         if urgent:
             reasons.append("critical_path")
-        elif independent and not short:
+        elif independent and not whole:
             reasons.append("off_critical_path")
         if any(c["pressure"] != "normal" for c in candidates):
             reasons.append("quota_pressure")
@@ -550,3 +557,39 @@ def recommend(
         excluded=excluded,
         incomplete=bool(load.get("partial") or snap.get("missing")),
     )
+
+
+def brief(advice):
+    """Keep the decision and cautions, not the catalogue or personal account windows."""
+    keys = (
+        "kind",
+        "priority",
+        "mode",
+        "strategy",
+        "recommended",
+        "checks",
+        "reasons",
+        "local_slots_left",
+        "incomplete",
+        "guard_count",
+        "excluded",
+    )
+    result = {key: advice[key] for key in keys}
+    result["candidates"] = []
+    for row in advice["candidates"]:
+        item = {
+            key: row[key]
+            for key in (
+                "agent",
+                "proof",
+                "pressure",
+                "queued",
+                "warnings",
+                "needs_review",
+                "history",
+            )
+        }
+        if row["agent"] == advice["recommended"]:
+            item["dispatch_args"] = row["dispatch_args"]
+        result["candidates"].append(item)
+    return result

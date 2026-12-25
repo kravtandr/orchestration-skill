@@ -48,6 +48,9 @@ def start_args(p):
 
 
 def advice_args(p):
+    p.add_argument(
+        "--brief", action="store_true", help="Advice without catalogues or account windows"
+    )
     p.add_argument("--kind", type=label, help="Task family or a project label")
     p.add_argument(
         "--priority",
@@ -256,7 +259,8 @@ def run(a, db, conf, check):
             a.op == "status"
             and a.kind is None
             and (
-                a.mode
+                a.brief
+                or a.mode
                 or a.priority != "balanced"
                 or a.language != "mixed"
                 or a.complexity != "bounded"
@@ -298,6 +302,8 @@ def run(a, db, conf, check):
                 input_bytes=a.input_bytes,
                 context_tokens=a.context_tokens,
             )
+            if a.brief:
+                advice = recommendation.brief(advice)
             if a.op == "recommend":
                 return advice
             snap["advice"] = advice
@@ -327,6 +333,13 @@ def run(a, db, conf, check):
                 recent=experience.recent(db, days, agent=a.agent, model=model)[:12],
                 available_models=len(snap["models"].get(a.agent, [])),
                 missing=snap["missing"],
+            )
+        if a.brief:
+            require("advice" in snap, "Brief status requires a non-calibration task")
+            return dict(
+                advice=snap["advice"],
+                cleanup_pending=list(experience.pending_cleanup(db)),
+                open_teams=team_history.open_runs(db),
             )
         snap["recent"] = experience.recent(db, days, kind=a.kind)[:8]
         snap["cleanup_pending"] = list(experience.pending_cleanup(db))

@@ -424,21 +424,29 @@ def completed(db, days, team=None):
 
 def prior(db, days):
     groups = defaultdict(list)
+    defects = Counter()
     for run, metrics in completed(db, days):
-        # Changed plans and interrupted runs have incomparable boundaries.
-        if metrics["comparable"] and run["plan"]["duration_s"] > 0:
-            # "tests" and "parallel" can describe exactly the same team and DAG.
-            groups[run["plan"]["signature"]].append((metrics, run["plan"]["duration_s"]))
-    return {
-        key: dict(
+        # A later confirmed defect must lower quality, never teach a fast time.
+        key = run["plan"]["signature"]
+        if metrics.get("status") == "defect" and run["revision"] == 1:
+            defects[key] += 1
+        elif metrics["comparable"] and run["plan"]["duration_s"] > 0:
+            groups[key].append((metrics, run["plan"]["duration_s"]))
+    result = {}
+    for key in groups.keys() | defects.keys():
+        items = groups[key]
+        quality_n = len(items) + defects[key]
+        ratios = sorted(m["wall_s"] / s for m, s in items)
+        row = dict(
             n=len(items),
-            first_pass_pct=round(100 * sum(m["first_pass"] for m, _ in items) / len(items), 1),
-            median_ratio=median(m["wall_s"] / s for m, s in items),
-            # Nearest-rank upper observation, never an extrapolated confidence interval.
-            p80_ratio=sorted(m["wall_s"] / s for m, s in items)[math.ceil(0.8 * len(items)) - 1],
+            first_pass_pct=round(100 * sum(m["first_pass"] for m, _ in items) / quality_n, 1),
+            median_ratio=median(ratios) if ratios else None,
+            p80_ratio=ratios[math.ceil(0.8 * len(ratios)) - 1] if ratios else None,
         )
-        for key, items in groups.items()
-    }
+        if defects[key]:
+            row.update(quality_n=quality_n, defects=defects[key])
+        result[key] = row
+    return result
 
 
 def stats(db, days, team=None):
