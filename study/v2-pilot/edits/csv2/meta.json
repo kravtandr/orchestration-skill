@@ -1,0 +1,15 @@
+{
+  "task": "csv",
+  "arm": "2",
+  "model_requested": "gpt-6.3-astra",
+  "utc": "2026-12-26T13:09:01.609307+00:00",
+  "tools": 3,
+  "wall_s": 30.921,
+  "usage": {
+    "input_tokens": 60360,
+    "cached_input_tokens": 51743,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 902,
+    "reasoning_output_tokens": 10
+  }
+}

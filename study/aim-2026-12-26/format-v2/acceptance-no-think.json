@@ -1,0 +1,51 @@
+{
+  "case": "acceptance",
+  "arm": "no-think",
+  "utc": "2026-12-26T13:55:04.196780+00:00",
+  "model_requested": "gpt-6.3-astra",
+  "assist_s": 3.612,
+  "pointers": [
+    [
+      1,
+      360,
+      "function def"
+    ],
+    [
+      1,
+      373,
+      "executable via which"
+    ],
+    [
+      1,
+      376,
+      "timeout=30"
+    ],
+    [
+      1,
+      378,
+      "exit codes and stderr check"
+    ]
+  ],
+  "lines": 67,
+  "coverage": true,
+  "answer": "[\"check_processes\",\"lsof\",30,[0,1],false]",
+  "usage": {
+    "input_tokens": 13708,
+    "cached_input_tokens": 11904,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 20,
+    "reasoning_output_tokens": 0
+  },
+  "report_s": 10.451,
+  "pass": true,
+  "checked_s": 10.451,
+  "qwen": {
+    "input_tokens": 10427,
+    "output_tokens": 47,
+    "reasoning_tokens": 0,
+    "execution_s": 2.779,
+    "direct_estimate_tokens": 11000,
+    "overhead_estimate_tokens": 6500,
+    "elapsed_s": 9.732
+  }
+}

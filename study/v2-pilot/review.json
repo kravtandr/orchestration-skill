@@ -1,0 +1,53 @@
+{
+  "wall_s": 230.267,
+  "strategy": "review",
+  "status": "accepted",
+  "expected_s": 192,
+  "estimate_error_s": 38.267,
+  "timeline": [
+    {
+      "block": "cases",
+      "revision": 1,
+      "mode": "coordinator",
+      "agent": "coordinator",
+      "model": "host",
+      "proof": "reported",
+      "outcome": "accepted",
+      "start_s": 9.527,
+      "ready_s": null,
+      "end_s": 229.777,
+      "approved_s": 229.777
+    },
+    {
+      "block": "audit",
+      "revision": 1,
+      "mode": "worker",
+      "agent": "codex",
+      "model": "gpt-6.3-astra",
+      "proof": "verified",
+      "outcome": "accepted",
+      "start_s": 9.654,
+      "ready_s": 11.343,
+      "end_s": 39.972,
+      "approved_s": 120.287
+    }
+  ],
+  "first_pass": true,
+  "last_guards": {
+    "requested": 1,
+    "passed": 1
+  },
+  "verify_s": 0.393,
+  "launch_s": 1.689,
+  "peak": 2,
+  "retries": 0,
+  "approval_wait_s": 80.314,
+  "worker_verify": {
+    "effective": "gpt-6.3-astra",
+    "proof": "verified",
+    "execution_s": 30.361,
+    "input_tokens": 211719,
+    "cache_tokens": 188850,
+    "output_tokens": 1414
+  }
+}

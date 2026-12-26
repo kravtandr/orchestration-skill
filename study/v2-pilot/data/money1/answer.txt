@@ -1,0 +1,24 @@
+def allocate(total, weights):
+    if not isinstance(weights, list) or not weights:
+        raise ValueError("weights must be a nonempty list")
+    if any(not isinstance(w, int) or isinstance(w, bool) or w < 0 for w in weights):
+        raise ValueError("weights must contain nonnegative integers")
+
+    denominator = sum(weights)
+    if denominator == 0:
+        raise ValueError("at least one weight must be positive")
+
+    amount = abs(total)
+    shares = []
+    remainders = []
+    for weight in weights:
+        share, remainder = divmod(amount * weight, denominator)
+        shares.append(share)
+        remainders.append(remainder)
+
+    remaining = amount - sum(shares)
+    order = sorted(range(len(weights)), key=lambda i: (-remainders[i], i))
+    for i in order[:remaining]:
+        shares[i] += 1
+
+    return [-share for share in shares] if total < 0 else shares

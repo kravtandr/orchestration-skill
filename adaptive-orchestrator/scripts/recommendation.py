@@ -3,6 +3,7 @@
 from collections import Counter
 
 import discovery
+import aim
 import experience
 import settings
 from field_signals import signal
@@ -21,6 +22,8 @@ FAMILIES = {
     "code": ("review", "diagnostic"),
     "tests": ("test", "regression"),
     "cli": ("command-line",),
+    "javascript": ("js",),
+    "sql": (),
 }
 CHECKS = {
     "queue": ["concurrent_first_use", "lease_expiry", "numeric_roundtrip"],
@@ -35,6 +38,7 @@ CHECKS = {
         "known_fault",
         "independent_expected_values",
         "integrated_run",
+        "mutation_survivors",
     ],
     "cli": [
         "integrated_run",
@@ -42,12 +46,55 @@ CHECKS = {
         "invalid_types_and_bounds",
         "zero_vs_missing",
         "exit_status_and_redaction",
+        "target_runtime_and_line_endings",
     ],
+    "javascript": ["safe_integers_per_field", "sparse_inputs", "unicode_and_sort_ties"],
+    "sql": ["latest_before_filter", "nulls_and_ties", "scale_and_query_plan"],
+}
+
+SHORT_FAMILIES = ("cli", "tests", "implementation", "javascript", "sql")
+WORKER_CHECKS = {
+    "cli": "Check the target runtime and round-trip special characters in delimited output.",
+    "javascript": "Check numeric constraints on each field, invalid inputs and ordering ties.",
+    "sql": "Check the order of filtering and ranking, NULL semantics and scaling of joins.",
+    "tests": "Use independent expectations. Check at least one realistic fault or boundary.",
 }
 
 
 def family_of(kind):
     return next((f for f, aliases in FAMILIES.items() if kind in aliases), kind)
+
+
+def scope_family(kind, language):
+    family = family_of(kind)
+    stack = family_of(language.lower())
+    if family == "implementation" and stack in ("javascript", "sql"):
+        return stack
+    return family
+
+
+def short_work(family, complexity, work_s, threshold):
+    return (
+        family in SHORT_FAMILIES
+        and complexity == "bounded"
+        and work_s is not None
+        and 0 < work_s <= threshold
+    )
+
+
+def paired_evidence(family, language):
+    """Only a matching contract gets a reference. These are not per-worker timings."""
+    case = {"cli": "usage", "javascript": "widgets", "sql": "sql", "tests": "tests"}.get(family)
+    if not case or case in ("usage", "tests") and language.lower() not in ("python", "py", "mixed"):
+        return None
+    data = settings.outcomes()
+    return dict(
+        case=case,
+        date=data["date"],
+        boundary=data["boundary"],
+        advisory_only=True,
+        **data["cases"][case],
+    )
 
 
 def acceptance_checks(family, route=None):
@@ -156,14 +203,26 @@ def comparable_times(rows, family):
     )
 
 
-def rank(row, family, urgent, independent, external_check, use_project_times, priority="balanced"):
+def rank(
+    row,
+    family,
+    urgent,
+    independent,
+    external_check,
+    use_project_times,
+    priority="balanced",
+    whole=False,
+):
     """Prefer comparable evidence. Never score other work from an average across tasks."""
     agent, obs, history = row["agent"], row["evidence"], row["history"]
     learned = history and history["n"] >= MIN_HISTORY
     conditional = "needs_independent_block_and_check" in row["warnings"]
     base = (conditional, row["needs_review"])
-    slowdown = row["queued"] or row["pressure"] == "fast"
-    reserve = row["pressure"] == "reserve" and not urgent
+    slowdown = row["queued"] or "local_load_unknown" in row["warnings"] or row["pressure"] == "fast"
+    prefer_whole = whole and priority != "quota"
+    reserve = row["pressure"] == "reserve" and not (
+        urgent or priority == "speed" or prefer_whole and agent == "codex"
+    )
     rework = max(0, 80 - history["first_pass_pct"]) if learned else 0
     # Compare medians only across matching project groups. Field duration and
     # parent acceptance times have different boundaries, so never mix them.
@@ -173,6 +232,7 @@ def rank(row, family, urgent, independent, external_check, use_project_times, pr
     pace = -(row["pace_pct_day"] or 0)
     critical = (
         urgent
+        or prefer_whole
         or priority == "speed"
         or use_project_times
         or not independent
@@ -181,9 +241,11 @@ def rank(row, family, urgent, independent, external_check, use_project_times, pr
     if priority == "quota" and not urgent:
         # Compare each pool to its own budget. Never add percentages or infer a cost.
         return base + (
-            reserve,
             rework,
+            speed if use_project_times or not independent else 0,
+            reserve,
             slowdown,
+            agent == "codex",
             max(row["active"], row["workspace_live"]),
             row["billing"] != "local",
             pace,
@@ -192,8 +254,9 @@ def rank(row, family, urgent, independent, external_check, use_project_times, pr
     if critical:
         # Preserve the best verified implementation when quality is at stake.
         return base + (
-            reserve,
             rework,
+            reserve,
+            prefer_whole and not use_project_times and agent != "codex",
             speed,
             # One verified whole CLI run and the previous development series support
             # a tie-break, not a seconds-per-file multiplier for unrelated tasks.
@@ -210,9 +273,9 @@ def rank(row, family, urgent, independent, external_check, use_project_times, pr
     else:
         preferred = ("opencode2", "kimi")
     return base + (
+        rework,
         reserve,
         slowdown,
-        rework,
         max(row["active"], row["workspace_live"]),
         agent not in preferred,
         pace,
@@ -294,6 +357,8 @@ def recommend(
     input_bytes=None,
     context_tokens=None,
     priority="balanced",
+    work_s=None,
+    critical=False,
 ):
     """No text or file contents are required. Tokens are a caller-supplied total budget."""
     require(priority in PRIORITIES, "Unknown priority")
@@ -301,11 +366,23 @@ def recommend(
         priority = "speed"
     for value in (input_bytes, context_tokens):
         require(value is None or type(value) is int and value >= 0, "Expected a nonnegative size")
-    family = family_of(kind)
+    require(type(critical) is bool, "Expected boolean critical")
+    require(
+        work_s is None or type(work_s) in (int, float) and 0 < work_s <= 1e12,
+        "Expected a positive whole-task estimate",
+    )
+    family = scope_family(kind, language)
     if mode is None:
         mode = "worker" if family in ("code", "context", "search") else "child"
     require(mode in ("worker", "child"), "Expected a visible Orca execution mode")
     study = settings.field_study()
+    short = mode == "child" and short_work(family, complexity, work_s, conf["short_work_s"])
+    whole = (
+        mode == "child"
+        and work_s is not None
+        and complexity == "bounded"
+        and family in SHORT_FAMILIES
+    )
     reference = reference_size(study["profiles"], family, input_bytes)
     cards = settings.profiles(private=True)
     load = snap.get("workload", {})
@@ -331,7 +408,7 @@ def recommend(
         busy = active[agent]
         if is_local:
             busy = local_busy
-            if busy >= conf["max_local"]:
+            if busy >= aim.capacity(conf, local):
                 blocked.append("local_capacity")
         card = cards[key]
         limit = card.get("context_tokens")
@@ -401,11 +478,14 @@ def recommend(
     use_project_times = comparable_times(candidates, family)
     candidates.sort(
         key=lambda row: rank(
-            row, family, urgent, independent, external_check, use_project_times, priority
+            row, family, urgent, independent, external_check, use_project_times, priority, whole
         )
     )
-    strategy = "parallel_if_shorter" if independent and not urgent else "single_owner"
     winner = candidates[0] if candidates else None
+    whole_owner = whole and priority != "quota" and winner and winner["agent"] == "codex"
+    strategy = (
+        "parallel_if_shorter" if independent and not (urgent or whole_owner) else "single_owner"
+    )
     if complexity == "trivial" or family in ("architecture", "integration"):
         strategy = "coordinator"
         winner = None
@@ -418,15 +498,25 @@ def recommend(
         winner = None
     checks = acceptance_checks(family, winner)
     reasons = []
+    if critical:
+        reasons.append("independent_guard_required")
+        if "independent_regression" not in checks:
+            checks.append("independent_regression")
+    if short:
+        reasons.append("short_whole_task" if whole_owner else "compare_whole_author")
+    if priority == "quota":
+        reasons.append("conserve_codex")
     if priority != "balanced":
         reasons.append("priority_" + priority)
-    if family == "cli":
+    if family == "cli" and "compare_whole_author" not in reasons:
         reasons.append("compare_whole_author")
     if family == "tests":
         reasons.append("protect_critical_path")
     if family == "context" and not input_bytes:
         reasons.append("largest_common_reference")
     if winner:
+        if winner["pressure"] == "reserve":
+            reasons.append("using_advisory_reserve")
         if use_project_times:
             reasons.append("project_medians")
         elif winner["evidence"]:
@@ -437,12 +527,18 @@ def recommend(
             reasons.append("independent_acceptance_required")
         if urgent:
             reasons.append("critical_path")
-        elif independent:
+        elif independent and not whole:
             reasons.append("off_critical_path")
         if any(c["pressure"] != "normal" for c in candidates):
             reasons.append("quota_pressure")
     return dict(
         kind=kind,
+        work_s=work_s,
+        short_work_s=conf["short_work_s"],
+        short=short,
+        critical=critical,
+        guard_count=int(critical),
+        paired_evidence=paired_evidence(family, language),
         priority=priority,
         family=family,
         mode=mode,
@@ -455,10 +551,46 @@ def recommend(
         context_tokens=context_tokens,
         at=snap.get("at"),
         slots_left=None,  # No shared worker ceiling. Keep the JSON key for existing clients.
-        local_slots_left=max(0, conf["max_local"] - local_busy),
+        local_slots_left=max(0, aim.capacity(conf, local) - local_busy),
         checks=checks,
         date=study["meta"]["date"],
         candidates=candidates,
         excluded=excluded,
         incomplete=bool(load.get("partial") or snap.get("missing")),
     )
+
+
+def brief(advice):
+    """Keep the decision and cautions, not the catalogue or personal account windows."""
+    keys = (
+        "kind",
+        "priority",
+        "mode",
+        "strategy",
+        "recommended",
+        "checks",
+        "reasons",
+        "local_slots_left",
+        "incomplete",
+        "guard_count",
+        "excluded",
+    )
+    result = {key: advice[key] for key in keys}
+    result["candidates"] = []
+    for row in advice["candidates"]:
+        item = {
+            key: row[key]
+            for key in (
+                "agent",
+                "proof",
+                "pressure",
+                "queued",
+                "warnings",
+                "needs_review",
+                "history",
+            )
+        }
+        if row["agent"] == advice["recommended"]:
+            item["dispatch_args"] = row["dispatch_args"]
+        result["candidates"].append(item)
+    return result

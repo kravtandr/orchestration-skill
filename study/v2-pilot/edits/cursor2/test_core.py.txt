@@ -1,0 +1,44 @@
+import unittest
+
+from core import page
+
+
+class PageTests(unittest.TestCase):
+    def setUp(self):
+        self.rows = [
+            {'ts': 3, 'id': 5},
+            {'ts': -1, 'id': 0},
+            {'ts': 3, 'id': 1, 'extra': 'keep'},
+            {'ts': 4, 'id': 9},
+        ]
+
+    def test_pages_split_tie_and_preserve_input(self):
+        original = [row.copy() for row in self.rows]
+        a, b, c, d = original
+        first, cursor = page(iter(self.rows), None, 2)
+        self.assertEqual((first, cursor), ([d, c], (3, 1)))
+        self.assertEqual(page(iter(self.rows), cursor, 2), ([a, b], None))
+        self.assertEqual(self.rows, original)
+
+    def test_strict_after(self):
+        self.assertEqual(page(iter(self.rows), (3, 1), 1),
+                         ([self.rows[0]], (3, 5)))
+        self.assertEqual(page(iter(self.rows), (-1, 0), 1), ([], None))
+
+    def test_missing_cursor(self):
+        self.assertEqual(page(iter(self.rows), (3, 2), 5),
+                         (self.rows[:2], None))
+        self.assertEqual(page(iter(self.rows), (2, 5), 5),
+                         ([self.rows[1]], None))
+
+    def test_full_last_page(self):
+        self.assertEqual(page(iter(self.rows[:1]), None, 1),
+                         (self.rows[:1], None))
+
+    def test_empty(self):
+        self.assertEqual(page(iter(()), None, 2), ([], None))
+
+    def test_invalid_size(self):
+        for size in (0, -1, True, False, 1.0, '1', None):
+            with self.subTest(size=size), self.assertRaises(ValueError):
+                page(iter(self.rows), None, size)

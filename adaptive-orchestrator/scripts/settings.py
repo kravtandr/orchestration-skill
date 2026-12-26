@@ -39,6 +39,10 @@ def config():
         require(type(conf[k]) is bool, "Expected boolean: " + k)
     for k in ("max_local", "history_days", "max_age_s"):
         require(type(conf[k]) is int and conf[k] > 0, "Expected positive integer: " + k)
+    require(
+        type(conf["short_work_s"]) is int and 0 <= conf["short_work_s"] <= 10**12,
+        "Expected a nonnegative short_work_s",
+    )
     for v in conf["reserve_pct"].values():
         require(type(v) in (float, int) and 0 <= v <= 100, "Invalid reserve")
     for agent, route in conf["routes"].items():
@@ -54,6 +58,22 @@ def config():
             route["billing"] != "local" or agent == "opencode2",
             "Only the verified Qwen adapter can be local",
         )
+    # Separate from preferences: older installed skills reject unknown keys.
+    link = home() / "platform.json"
+    if link.exists():
+        require(not link.is_symlink() and link.is_file(), "Expected private platform.json")
+        profile = json.loads(link.read_text())
+        require(
+            isinstance(profile, dict) and set(profile) == {"ssh"},
+            "Expected only ssh in platform.json",
+        )
+        host = profile["ssh"]
+        require(
+            isinstance(host, str) and re.fullmatch("[A-Za-z0-9][A-Za-z0-9._-]{0,126}", host),
+            "Bad SSH alias",
+        )
+        require(not conf.get("telemetry_file"), "Select one local telemetry source")
+        conf["platform_ssh"] = host
     return conf
 
 
@@ -65,6 +85,11 @@ def field_study():
 def parallelism():
     """A single matched CLI contract, separate from profiles and project history."""
     return json.loads((ROOT / "config/parallelism.json").read_text())
+
+
+def outcomes():
+    """One crossover study. Its wall times never replace project history or task estimates."""
+    return json.loads((ROOT / "config/outcomes.json").read_text())
 
 
 def profiles(private=False):

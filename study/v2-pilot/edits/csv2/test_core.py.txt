@@ -1,0 +1,50 @@
+import io
+import unittest
+
+from core import dump
+
+
+class DumpTests(unittest.TestCase):
+    def test_empty(self):
+        stream = io.StringIO(newline='')
+        dump(iter(()), stream)
+        self.assertEqual(stream.getvalue(), 'name,amount\r\n')
+
+    def test_streaming(self):
+        stream = io.StringIO(newline='')
+        header = 'name,amount\r\n'
+
+        def rows():
+            self.assertEqual(stream.getvalue(), header)
+            yield 'a', -1
+            self.assertEqual(stream.getvalue(), header + 'a,-0.01\r\n')
+            yield 'b', 105
+            self.assertEqual(stream.getvalue(), header + 'a,-0.01\r\nb,1.05\r\n')
+
+        dump(rows(), stream)
+        self.assertFalse(stream.closed)
+
+    def test_csv_escaping(self):
+        stream = io.StringIO(newline='')
+        names = ['а,б', 'a"b', 'a\rb', 'a\nb', 'a\r\nb', '']
+        dump(((name, 0) for name in names), stream)
+        self.assertEqual(stream.getvalue(), (
+            'name,amount\r\n'
+            '"а,б",0.00\r\n'
+            '"a""b",0.00\r\n'
+            '"a\rb",0.00\r\n'
+            '"a\nb",0.00\r\n'
+            '"a\r\nb",0.00\r\n'
+            ',0.00\r\n'
+        ))
+
+    def test_exact_amounts(self):
+        stream = io.StringIO(newline='')
+        large = 10**5000 + 7
+        rows = [('a', -99), ('b', -100), ('c', 10), ('d', large), ('e', -large)]
+        dump(iter(rows), stream)
+        whole = '1' + '0' * 4998
+        self.assertEqual(stream.getvalue(), (
+            'name,amount\r\na,-0.99\r\nb,-1.00\r\nc,0.10\r\n'
+            f'd,{whole}.07\r\ne,-{whole}.07\r\n'
+        ))

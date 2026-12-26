@@ -1,0 +1,19 @@
+{
+  "case": "discovery",
+  "arm": "lookup",
+  "utc": "2026-12-26T13:51:56.438987+00:00",
+  "model_requested": "gpt-6.3-astra",
+  "lines": 50,
+  "coverage": true,
+  "answer": "[\"limits\",0,null,true]",
+  "usage": {
+    "input_tokens": 13439,
+    "cached_input_tokens": 7296,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 11,
+    "reasoning_output_tokens": 0
+  },
+  "report_s": 6.157,
+  "pass": true,
+  "checked_s": 6.157
+}

@@ -1,0 +1,21 @@
+{
+  "case": "verification",
+  "arm": "no-think",
+  "utc": "2026-12-26T13:53:17.541158+00:00",
+  "model_requested": "gpt-6.3-astra",
+  "assist_s": 3.385,
+  "fallback": "invalid_or_stale_pointers",
+  "lines": 302,
+  "coverage": true,
+  "answer": "[\"opencode_usage\",[\"reasoning\",\"output\"],\"firstToken\",\"streamed\",1]",
+  "usage": {
+    "input_tokens": 16334,
+    "cached_input_tokens": 7296,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 24,
+    "reasoning_output_tokens": 0
+  },
+  "report_s": 10.598,
+  "pass": true,
+  "checked_s": 10.598
+}

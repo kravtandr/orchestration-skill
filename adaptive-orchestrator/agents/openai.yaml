@@ -1,4 +1,4 @@
 interface:
-  display_name: "Adaptive Orchestrator"
-  short_description: "Декомпозиция, субагенты, квоты и приёмка в Orca"
-  default_prompt: "Используй $adaptive-orchestrator в Orca. Оцени, что стоит делать параллельно, выбери исполнителей и проверь общий результат."
+  display_name: "Adaptive Orchestrator v2"
+  short_description: "Параллельная работа, локальная Qwen и квоты в Orca"
+  default_prompt: "Используй $adaptive-orchestrator в Orca. Работай самостоятельно, если передача работы не даёт проверяемой пользы. Учитывай квоты и срок до приёмки."

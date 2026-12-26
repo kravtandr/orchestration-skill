@@ -205,7 +205,7 @@ function resources(id) {
   }[id];
   const data = info
     ? `<div class="facts">${info.map(([k, v]) => `<div><span>${escapeHTML(k)}</span><b>${v}</b></div>`).join("")}</div>
-    <p class="note">${id === "load" ? "Предел Qwen задаёт max_local. Прежний max_parallel больше не применяется." : (id === "quota" ? "Резерв по подпискам" : "Ограничения") + " по умолчанию. Личные настройки могут отличаться."}</p>`
+    <p class="note">${id === "load" ? "Верхнюю границу Qwen задаёт max_local. Платформа может уменьшить число доступных мест. Прежний max_parallel больше не применяется." : (id === "quota" ? "Резерв по подпискам" : "Ограничения") + " по умолчанию. Личные настройки могут отличаться."}</p>`
     : "";
   const related = {
     choice: ["Как получить рекомендацию", "commands/recommend"],
@@ -221,6 +221,7 @@ function resources(id) {
     data +
       items.map(([k, v]) => `<h3>${escapeHTML(k)}</h3><p>${prose(v)}</p>`).join("") +
       (id === "worktrees" ? `<div>${link("Схема дочерних деревьев", "orca/child")}</div>` : "") +
+      (["choice", "measures"].includes(id) ? `<div>${link("Парные замеры времени и качества", "study/outcomes")}</div>` : "") +
       link(...(related[id] || ["О проверке маршрута", "commands/inspect"])),
   );
 }
@@ -266,7 +267,7 @@ function measurementDetails(card, agent) {
   const source = card.context_source
     ? ` <a class="source" target="_blank" rel="noopener noreferrer" href="${escapeHTML(card.context_source)}">Ответ Cursor</a>`
     : "";
-  return `${studyDetail(card)}${trialProfile(agent)}<h3>Короткий набор · время каждого прогона</h3>
+  return `${studyDetail(card)}${pairedProfile(agent)}${trialProfile(agent)}<h3>Короткий набор · время каждого прогона</h3>
     ${card.calibration.results
       .map((run) => {
         const times = run.runs_s.map(seconds).join(" · ");
@@ -307,7 +308,7 @@ function modelCard({ key, name, policy, names, title, card, sample }, expanded) 
       ${measurementDetails(card, key)}
       ${card ? `<h3>На что обратить внимание</h3><p>${escapeHTML(card.watch)}</p>` : ""}
       ${skill.cards[key] && skill.cards[key] !== card ? `<p>${escapeHTML(skill.cards[key].watch)}</p>` : ""}
-      ${key === "opencode2" ? "<p>Оба пути идут через LiteLLM. В режиме ask нет инструментов. Воркер dispatch работает внутри Orca с отдельной проверкой авторизации.</p>" : ""}
+      ${key === "opencode2" ? "<p>Оба пути идут через LiteLLM. В режиме ask нет инструментов. Think и NoThink используют один сервер; замеры Think не относятся к NoThink. Воркер dispatch работает внутри Orca с отдельной проверкой авторизации.</p>" : ""}
       ${key === "kimi" ? "<p>Orca использует профиль Kimi Code. Скилл проверяет модель по умолчанию и подключение через подписку до запуска, а затем сверяет модель по журналу вызовов.</p>" : ""}
       ${policy.pool ? `<p>Пул ${escapeHTML(policy.pool)}. Остальные модели требуют подтверждения тарифа.</p>` : ""}
       ${reserve != null ? `<p>Резерв по умолчанию — ${reserve} п. п.</p>` : ""}
@@ -365,6 +366,9 @@ function commands(id) {
           ${key === "recommend" ? link("Виды задач и замеры", "resources/measures") : ""}
           ${key === "dispatch" ? link("Где работает воркер", "orca/worker") : ""}
           ${key.startsWith("team ") ? link("Как работает команда", "team/parallel") : ""}
+          ${key === "direct" ? link("Сравнить с подсказками Qwen", "commands/assist") : ""}
+          ${key === "assist" ? link("Проверить доступность Qwen", "commands/slots") : ""}
+          ${key === "slots" ? link("Условия загрузки сервера", "resources/load") : ""}
           ${key === "ask" ? link("Как Qwen получает текст", "orca/ask") : ""}
           ${["cleanup", "accept"].includes(key) ? link("Проверки перед удалением", "resources/worktrees") : ""}
         </div>
@@ -397,7 +401,7 @@ for (const [key, plan] of Object.entries(teamPlans))
 for (const [key, [, name, desc]] of Object.entries(teamModes))
   index(name, "team/" + key, [desc, key, "Команда"]);
 for (const [key, row] of Object.entries(teamPriorities))
-  index("Приоритет · " + row.name, "team/" + key, [row.heading, row.text, row.detail, key, "priority"]);
+  index("Приоритет · " + row.name, "team/" + key, [row.heading, row.text, row.detail, key, "priority", key === "balanced" ? "v2 cold_margin_s плавный запас" : ""]);
 for (const [key, n] of Object.entries(nodes)) index(n.name, "overview/" + key, [n.lead, n.points, n.label]);
 for (const [section, items] of Object.entries({ strategies, resources: resourceSections }))
   for (const [key, [name, , ...text]] of Object.entries(items)) {

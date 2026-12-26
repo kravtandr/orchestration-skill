@@ -7,6 +7,7 @@ from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 
 import dispatch
+import aim
 import experience
 import recommendation
 import settings
@@ -36,8 +37,10 @@ FIELDS = {
     "solo_s",
     "priority",
     "guard_count",
+    "critical",
 } | OPTIONS
 BLOCK_FIELDS = {
+    "qwen",
     "id",
     "role",
     "brief",
@@ -99,6 +102,11 @@ def normalize(raw):
     if "guard_count" in raw:
         require(type(raw["guard_count"]) is int and raw["guard_count"] >= 0, "Invalid guard count")
         doc["guard_count"] = raw["guard_count"]
+    require(type(raw.get("critical", False)) is bool, "Expected a boolean critical flag")
+    if raw.get("critical"):
+        # Urgency is a scheduling preference. Criticality is an acceptance contract.
+        doc["critical"] = True
+        doc["guard_count"] = max(1, doc.get("guard_count", 0))
     for k in ("urgent", "external_check", "local_only", "require_review"):
         require(type(raw.get(k, False)) is bool, "Expected a boolean flag")
         doc[k] = raw.get(k, False)
@@ -175,6 +183,12 @@ def normalize(raw):
             brief_hash=digest(brief),
             estimates_s={k: seconds(v) for k, v in estimates.items()},
         )
+        if "qwen" in row:
+            require(
+                via == "ask" and row["qwen"] in ("think", "no-think", "auto"),
+                "Only isolated ask supports qwen",
+            )
+            b["qwen"] = row["qwen"]
         require(b["seconds"] > 0 and all(b["estimates_s"].values()), "Work needs positive seconds")
         for k in ("language", "complexity"):
             b[k] = label(row.get(k, doc[k]))
@@ -257,12 +271,12 @@ def capacity(conf, snap, native_slots):
     native = snap.get("workload", {}).get("native_in_session", 0)
     return dict(
         workers=None,
-        local=max(0, conf["max_local"] - local),
+        local=max(0, aim.capacity(conf, snap["local"]) - local),
         native=max(0, native_slots - native),
     )
 
 
-def candidates(b, conf, snap, slots, history, files=None, *, priority="balanced"):
+def candidates(b, conf, snap, slots, history, files=None, *, priority="balanced", whole=False):
     """Only routes the coordinator could actually start, plus their review requirements."""
     via = b["via"]
     if (
@@ -279,10 +293,15 @@ def candidates(b, conf, snap, slots, history, files=None, *, priority="balanced"
         if conf["routes"].get("opencode2", {}).get("billing") != "local":
             return [], ["unexpected_local_route"]
         try:
-            info = verification.inspect_local(conf)
+            model = verification.select_qwen(conf, b.get("qwen", "think"), b["kind"])
+            info = verification.inspect_local(conf, model)
         except (ValueError, OSError, ImportError, KeyError, RuntimeError):
             return [], ["isolated_unavailable"]
-        limit = settings.card("opencode2", info["model"]).get("context_tokens")
+        limit = (
+            snap["local"].get("context")
+            if info["model"] == aim.QUICK
+            else settings.card("opencode2", info["model"]).get("context_tokens")
+        )
         if b.get("context_tokens") and (type(limit) is not int or b["context_tokens"] > limit):
             return [], ["context_budget"]
         return [
@@ -303,7 +322,15 @@ def candidates(b, conf, snap, slots, history, files=None, *, priority="balanced"
         return [], ["dirty_child_or_no_head"]
     args = {k: b[k] for k in OPTIONS | {"input_bytes", "context_tokens"} if k in b}
     advice = recommendation.recommend(
-        conf, snap, **args, mode=mode, independent=True, history=history, priority=priority
+        conf,
+        snap,
+        **args,
+        mode=mode,
+        independent=True,
+        history=history,
+        priority=priority,
+        # Only a whole Codex job gets the short-task routing preference.
+        work_s=b["estimates_s"].get("codex", b["seconds"]) if whole else None,
     )
     items, blocked = [], []
     pinned = "codex" if via == "native" else b["agent"]
@@ -330,6 +357,7 @@ def candidates(b, conf, snap, slots, history, files=None, *, priority="balanced"
                         model="host",
                         billing=row["billing"],
                         route_key=route_key(account_route(conf, snap, "codex")),
+                        pressure=row["pressure"],
                         warnings=["host_tool_required", "identity_reported"],
                         checks=recommendation.acceptance_checks(advice["family"], row),
                     )
@@ -351,6 +379,14 @@ def candidates(b, conf, snap, slots, history, files=None, *, priority="balanced"
             dict(
                 {k: row[k] for k in keys},
                 via=mode,
+                short=whole
+                and mode == "child"
+                and recommendation.short_work(
+                    advice["family"],
+                    b["complexity"],
+                    b["estimates_s"].get(row["agent"], b["seconds"]),
+                    conf["short_work_s"],
+                ),
                 checks=recommendation.acceptance_checks(advice["family"], row),
                 route_key=route_key(account_route(conf, snap, row["agent"])),
             )
@@ -376,7 +412,7 @@ def whole_estimate(doc, assignments):
     return "solo_s" in doc and all(c["via"] == "coordinator" for c in assignments.values())
 
 
-def estimate(doc, assignments, slots):
+def estimate(doc, assignments, slots, *, delays=None):
     """Integration occupies the coordinator and gates dependent blocks. Final verification is serial."""
     tasks, outputs = [], {}
     native = 0
@@ -390,7 +426,7 @@ def estimate(doc, assignments, slots):
         via = choice["via"]
         local = choice["billing"] == "local"
         owner = "coordinator" if via == "coordinator" else "agent:" + key
-        seconds_est = block_seconds(b, choice)
+        seconds_est = block_seconds(b, choice) + (delays or {}).get(key, 0)
         if whole:
             seconds_est = doc["solo_s"] * (b["seconds"] / total)
         if via != "coordinator":
@@ -446,12 +482,17 @@ def comparable(doc, assignments):
         group.append(coupling)
     if doc.get("guard_count"):
         group.append(["guard_count", doc["guard_count"]])
+    if doc.get("critical"):
+        group.append("critical")
     return fingerprint(group)
 
 
-def select_route(b, options, counts, local_wait=0, *, priority="balanced", critical=False):
+def select_route(
+    b, options, counts, local_wait=0, *, priority="balanced", critical=False, author_plans=None
+):
     """Routing rank remains advisory. Account for pressure, simultaneous work and explicit estimates."""
     measured = recommendation.comparable_times(options, recommendation.family_of(b["kind"]))
+    authors = author_plans or {}
 
     def cost(index):
         c = options[index]
@@ -463,21 +504,34 @@ def select_route(b, options, counts, local_wait=0, *, priority="balanced", criti
         speed = priority == "speed" or b["urgent"]
         # Off-path Qwen can be valuable. On a tie, avoid waiting for a long local
         # test generation if a suitable subscription can complete the same work.
-        variable = critical and b["role"] == "tests" and local and not save and not measured
+        variable = critical and local and not measured
         duration = block_seconds(b, c) + (local_wait if local else 0)
+        author = authors.get(agent, {})
+        prefer_whole = (
+            bool(author)
+            and agent == "codex"
+            and not save
+            and b["complexity"] == "bounded"
+            and recommendation.scope_family(b["kind"], b["language"])
+            in recommendation.SHORT_FAMILIES
+        )
+        if author:
+            # Compare full schedules, each including the common handoff and check once.
+            duration = max(author["expected_s"], author["p80_s"] or 0)
         # Use project acceptance medians only to break equally timed alternatives.
         # Adding them to the timeline would charge transfer and checks twice.
         observed = c["history"]["median_s"] if measured else 0
         return (
             c.get("needs_review", False),
-            pressure == "reserve" and not b["urgent"],
-            policy.unreliable(c),
-            c.get("queued", False),
-            pressure == "fast" and save,
+            policy.unreliable(c) or policy.unreliable(author),
+            c.get("queued", False) or "local_load_unknown" in c.get("warnings", []),
             duration,
             observed,
             variable,
-            pressure == "fast" and not speed,
+            pressure == "reserve" and not speed and not prefer_whole,
+            pressure == "fast" and not speed and not prefer_whole,
+            save and agent == "codex",
+            save and not local,
             extra if not speed else 0,
             index,
         )
@@ -485,7 +539,7 @@ def select_route(b, options, counts, local_wait=0, *, priority="balanced", criti
     return options[min(range(len(options)), key=cost)]
 
 
-def schedule_choices(doc, assignment, options, slots, strategy):
+def schedule_choices(doc, assignment, options, slots, strategy, authors):
     """Compare the local queue with eligible subscription alternatives before freezing routes."""
     path = estimate(doc, assignment, slots)
     priority = policy.priority(doc)
@@ -512,31 +566,83 @@ def schedule_choices(doc, assignment, options, slots, strategy):
     # Substitute only eligible, unpinned routes. Recompute the complete schedule
     # so a different local queue or transfer order cannot erase the benefit.
     def protect(timing, proposed):
-        if priority == "quota":
-            return timing, proposed
         rerouted = proposed.copy()
         buffers = policy.test_buffers(doc, timing)
-        for k in buffers:
-            if proposed[k]["billing"] != "local" or not policy.tight_test(doc, buffers, k):
+        for k, route in proposed.items():
+            if route["billing"] != "local" or not doc["blocks"][k]["targets"]:
+                continue
+            if k not in timing["critical_path"] and not policy.tight_test(doc, buffers, k):
                 continue
             b = doc["blocks"][k]
             if len(options[k]) > 1:
                 other = Counter(c["agent"] for j, c in rerouted.items() if j != k)
-                rerouted[k] = select_route(b, options[k], other, priority=priority, critical=True)
+                rerouted[k] = select_route(
+                    b, options[k], other, priority=priority, critical=True, author_plans=authors
+                )
         if rerouted != proposed:
             alternate = estimate(doc, rerouted, slots)
             if alternate["duration_s"] <= timing["duration_s"]:
                 return alternate, rerouted
         return timing, proposed
 
-    yield protect(path, assignment)
+    def variants(timing, proposed):
+        timing, proposed = protect(timing, proposed)
+        yield timing, proposed
+        # Try idle local capacity for background work even if its individual
+        # estimate is slower. A stressed schedule must fit the same deadline.
+        if priority == "speed" or not slots["local"]:
+            return
+        opportunities = {}
+        for key, current in proposed.items():
+            b = doc["blocks"][key]
+            if (
+                current["billing"] != "subscription"
+                or b["urgent"]
+                or (b["role"] == "work" and not b["external_check"])
+            ):
+                continue
+            local = next((r for r in options[key] if r["billing"] == "local"), None)
+            if (
+                not local
+                or local.get("queued")
+                or "local_load_unknown" in local["warnings"]
+                or local.get("needs_review")
+                or policy.unreliable(local)
+            ):
+                continue
+            if policy.mature(current) and (
+                not policy.mature(local)
+                or local["history"]["first_pass_pct"] < current["history"]["first_pass_pct"]
+            ):
+                continue
+            opportunities[key] = local
+
+        # A long job must not disqualify a short independent one. Try shortest
+        # prefixes, halving on failure to bound the number of DAG simulations.
+        keys = sorted(
+            opportunities, key=lambda k: block_seconds(doc["blocks"][k], opportunities[k])
+        )
+        while keys:
+            spare = {**proposed, **{k: opportunities[k] for k in keys}}
+            delays = dict.fromkeys(keys, doc["startup_s"] + doc["integration_s"])
+            stressed = estimate(doc, spare, slots, delays=delays)
+            if stressed["duration_s"] <= timing["duration_s"] and not set(keys).intersection(
+                stressed["critical_path"]
+            ):
+                actual = estimate(doc, spare, slots)
+                if actual["duration_s"] <= timing["duration_s"]:
+                    yield actual, spare
+                    return
+            keys = keys[: len(keys) // 2]
+
+    yield from variants(path, assignment)
 
     # Evaluate one coordinator variant at a time even for a very wide plan.
     if strategy == "parallel" and not any(c["via"] == "coordinator" for c in assignment.values()):
         for k, b in doc["blocks"].items():
             if b["via"] == "auto" and not b["agent"] and b["role"] == "work":
                 variant = {**assignment, k: coordinator_choice()}
-                yield protect(estimate(doc, variant, slots), variant)
+                yield from variants(estimate(doc, variant, slots), variant)
 
 
 def reviewers(blocks):
@@ -565,9 +671,12 @@ def evaluate(doc, strategy, path, selected, full_reviews, prior):
     evidence = (prior or {}).get(signature)
     estimated = path["duration_s"]
     source = "estimates"
+    p80 = None
     if evidence and evidence["n"] >= recommendation.MIN_HISTORY:
         # Ratio, not absolute seconds: tasks with the same topology may differ in size.
         estimated *= evidence["median_ratio"]
+        if "p80_ratio" in evidence:
+            p80 = round(path["duration_s"] * evidence["p80_ratio"], 3)
         source = "project_ratio"
     result = dict(
         **path,
@@ -578,6 +687,7 @@ def evaluate(doc, strategy, path, selected, full_reviews, prior):
         signature=signature,
         history=evidence,
         expected_s=round(estimated, 3),
+        p80_s=p80,
         source=source,
         basis="whole" if whole_estimate(doc, selected) else "blocks",
     )
@@ -585,7 +695,41 @@ def evaluate(doc, strategy, path, selected, full_reviews, prior):
     return result
 
 
-def compare(doc, private, conf, snap, *, history=(), prior=None, native_slots=0, full_reviews=None):
+def whole_authors(doc, routes, slots, prior):
+    """Score each eligible whole author with its own history before picking a route."""
+    if len(doc["blocks"]) != 1:
+        return {}
+    key = next(iter(doc["blocks"]))
+    authors = {}
+    for route in routes:
+        if route["via"] != "child":
+            continue
+        selected = {key: route}
+        item = evaluate(doc, "parallel", estimate(doc, selected, slots), selected, set(), prior)
+        if item["eligible"]:
+            authors[route["agent"]] = dict(
+                expected_s=item["expected_s"],
+                source=item["source"],
+                p80_s=item["p80_s"],
+                pressure=route["pressure"],
+                checks=item["checks"],
+                history=item["history"],
+            )
+    return authors
+
+
+def compare(
+    doc,
+    private,
+    conf,
+    snap,
+    *,
+    history=(),
+    prior=None,
+    native_slots=0,
+    full_reviews=None,
+    partial=False,
+):
     slots = capacity(conf, snap, native_slots)
     blocks = doc["blocks"]
     if full_reviews is None:
@@ -593,37 +737,51 @@ def compare(doc, private, conf, snap, *, history=(), prior=None, native_slots=0,
     options, exclusions = {}, {}
     for key, b in blocks.items():
         choices, reasons = candidates(
-            b, conf, snap, slots, history, private.get(key), priority=policy.priority(doc)
+            b,
+            conf,
+            snap,
+            slots,
+            history,
+            private.get(key),
+            priority=policy.priority(doc),
+            whole=not partial and len(blocks) == 1,
         )
         options[key] = choices
         if not choices:
             exclusions[key] = reasons
+    authors = {} if partial else whole_authors(doc, next(iter(options.values())), slots, prior)
     results = {}
     for strategy, roles in PLANS.items():
         assignment, counts = {}, Counter()
         for k, b in blocks.items():
             if b["role"] in roles and options[k]:
-                choice = select_route(b, options[k], counts, priority=policy.priority(doc))
+                choice = select_route(
+                    b, options[k], counts, priority=policy.priority(doc), author_plans=authors
+                )
                 counts[choice["agent"]] += 1
             else:
                 choice = coordinator_choice()
             assignment[k] = choice
 
-        variants = schedule_choices(doc, assignment, options, slots, strategy)
-        results[strategy] = min(
-            (
-                evaluate(doc, strategy, path, selected, full_reviews, prior)
-                for path, selected in variants
-            ),
-            key=lambda item: (not item["eligible"], policy.score(doc, item, 0)),
-        )
+        variants = schedule_choices(doc, assignment, options, slots, strategy, authors)
+        candidates_by_id = {
+            i: evaluate(doc, strategy, path, selected, full_reviews, prior)
+            for i, (path, selected) in enumerate(variants)
+        }
+        winner = policy.best(doc, candidates_by_id, {i: 0 for i in candidates_by_id})
+        results[strategy] = candidates_by_id[winner]
 
-    decision = policy.choose(doc, results, {k: len(v) for k, v in PLANS.items()})
+    decision = policy.choose(
+        doc, results, {k: len(v) for k, v in PLANS.items()}, short_work_s=conf["short_work_s"]
+    )
     baseline = results["solo"]["expected_s"]
     for item in results.values():
         item["delta_vs_solo_s"] = round(baseline - item["expected_s"], 3)
     return dict(
         recommended=decision["recommended"],
+        critical=doc.get("critical", False),
+        guard_count=doc.get("guard_count", 0),
+        authors=authors,
         decision=decision,
         plans=results,
         capacity=slots,
@@ -631,6 +789,9 @@ def compare(doc, private, conf, snap, *, history=(), prior=None, native_slots=0,
         incomplete=bool(snap.get("missing") or snap.get("workload", {}).get("partial")),
         field=recommendation.strategy_evidence(
             settings.field_study(), recommendation.family_of(doc["kind"])
+        ),
+        paired_evidence=recommendation.paired_evidence(
+            recommendation.scope_family(doc["kind"], doc["language"]), doc["language"]
         ),
         estimates_only=True,
     )

@@ -1,6 +1,7 @@
 """Team ledger. Jobs remain the only source of truth for approval and worker identity."""
 
 import json
+import math
 import time
 import uuid
 from collections import Counter, defaultdict
@@ -9,6 +10,7 @@ from pathlib import Path
 from statistics import median
 
 import experience
+import usage as token_usage
 import team_plan as planner
 from runtime import coordinator, require
 from settings import digest
@@ -192,6 +194,7 @@ def replace(db, run, doc, strategy, plan, retries):
         )
         require(not current["doc"]["local_only"] or doc["local_only"], "Cannot relax local-only")
         require(not current["doc"]["require_review"] or doc["require_review"], "Cannot drop review")
+        require(not current["doc"].get("critical") or doc.get("critical"), "Cannot drop critical")
         require(
             doc.get("guard_count", 0) >= current["doc"].get("guard_count", 0),
             "Cannot drop required guards",
@@ -337,6 +340,8 @@ def summarize_run(db, run):
             ),
         )
         totals["attempts"] += 1
+        if token_usage.units(vals) is None:
+            totals["incomplete_tokens"] = True
         for key in ("input_tokens", "output_tokens", "cache_tokens", "cost", "quota_used_pct"):
             if key in vals:
                 totals["samples"][key] += 1
@@ -395,6 +400,8 @@ def summarize_run(db, run):
         if unchanged and successful and initial
         else None,
         last_guards=run["plan"].get("last_guards"),
+        critical=run["doc"].get("critical", False),
+        guard_count=run["doc"].get("guard_count", 0),
         comparable=unchanged and successful,
         timeline=timeline,
         first_pass=first,
@@ -403,6 +410,10 @@ def summarize_run(db, run):
         checks=len(checks),
         integration_n=len(handoffs),
         usage=list(usage.values()),
+        host_usage=run["plan"].get("host_usage"),
+        uncached_plus_output=token_usage.breakdown(
+            run["plan"].get("host_usage", {}), usage.values()
+        ),
         proofs=dict(proofs),
     )
 
@@ -420,19 +431,33 @@ def completed(db, days, team=None):
 
 def prior(db, days):
     groups = defaultdict(list)
+    defects = Counter()
     for run, metrics in completed(db, days):
-        # Changed plans and interrupted runs have incomparable boundaries.
-        if metrics["comparable"] and run["plan"]["duration_s"] > 0:
-            # "tests" and "parallel" can describe exactly the same team and DAG.
-            groups[run["plan"]["signature"]].append((metrics, run["plan"]["duration_s"]))
-    return {
-        key: dict(
+        # A later confirmed defect must lower quality, never teach a fast time.
+        key = run["plan"]["signature"]
+        if metrics.get("status") == "defect" and run["revision"] == 1:
+            defects[key] += 1
+        elif metrics["comparable"] and run["plan"]["duration_s"] > 0:
+            groups[key].append((metrics, run["plan"]["duration_s"]))
+    result = {}
+    for key in groups.keys() | defects.keys():
+        items = groups[key]
+        quality_n = len(items) + defects[key]
+        ratios = sorted(m["wall_s"] / s for m, s in items)
+        row = dict(
             n=len(items),
-            first_pass_pct=round(100 * sum(m["first_pass"] for m, _ in items) / len(items), 1),
-            median_ratio=median(m["wall_s"] / s for m, s in items),
+            first_pass_pct=round(100 * sum(m["first_pass"] for m, _ in items) / quality_n, 1),
+            median_ratio=median(ratios) if ratios else None,
+            p80_ratio=ratios[math.ceil(0.8 * len(ratios)) - 1] if ratios else None,
         )
-        for key, items in groups.items()
-    }
+        samples = [m.get("uncached_plus_output", {}).get("total") for m, _ in items]
+        samples = [v for v in samples if v is not None]
+        if samples:
+            row.update(token_n=len(samples), median_tokens=median(samples))
+        if defects[key]:
+            row.update(quality_n=quality_n, defects=defects[key])
+        result[key] = row
+    return result
 
 
 def stats(db, days, team=None):
@@ -451,19 +476,40 @@ def stats(db, days, team=None):
             metrics["single_child"],
             # A DAG can also schedule several children strictly in sequence.
             metrics["peak"] > 1,
+            d.get("critical", False),
+            d.get("guard_count", 0),
         )
         groups[key].append(metrics)
     require(not team, "Unknown completed team")
     summary = []
     for key, items in groups.items():
-        strategy, kind, language, complexity, replanned, single_child, overlapped = key
+        (
+            strategy,
+            kind,
+            language,
+            complexity,
+            replanned,
+            single_child,
+            overlapped,
+            critical,
+            guards,
+        ) = key
         good = [m for m in items if m["status"] == "accepted"]
         errors = [abs(m["estimate_error_s"]) for m in good if m["estimate_error_s"] is not None]
+        measured = [
+            m["uncached_plus_output"]["total"]
+            for m in good
+            if m.get("uncached_plus_output", {}).get("total") is not None
+        ]
         summary.append(
             dict(
                 strategy=strategy,
                 single_child=single_child,
                 overlapped=overlapped,
+                critical=critical,
+                guard_count=guards,
+                token_n=len(measured),
+                median_tokens=median(measured) if measured else None,
                 forecast_n=len(errors),
                 median_abs_error_s=round(median(errors), 3) if errors else None,
                 kind=kind,

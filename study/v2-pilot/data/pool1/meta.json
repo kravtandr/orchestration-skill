@@ -1,0 +1,17 @@
+{
+  "task": "pool",
+  "arm": "1",
+  "model_requested": "gpt-6.3-astra",
+  "bytes": 28860,
+  "utc": "2026-12-26T13:05:20.810812+00:00",
+  "wall_s": 11.294,
+  "code": 0,
+  "tools": 0,
+  "usage": {
+    "input_tokens": 17369,
+    "cached_input_tokens": 7296,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 177,
+    "reasoning_output_tokens": 12
+  }
+}

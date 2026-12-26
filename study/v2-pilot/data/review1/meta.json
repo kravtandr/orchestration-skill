@@ -1,0 +1,17 @@
+{
+  "task": "review",
+  "arm": "1",
+  "model_requested": "gpt-6.3-astra",
+  "bytes": 29430,
+  "utc": "2026-12-26T13:05:39.914306+00:00",
+  "wall_s": 7.509,
+  "code": 0,
+  "tools": 0,
+  "usage": {
+    "input_tokens": 17473,
+    "cached_input_tokens": 7296,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 41,
+    "reasoning_output_tokens": 0
+  }
+}

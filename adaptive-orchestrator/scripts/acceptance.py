@@ -13,6 +13,7 @@ import subprocess
 import sys
 
 import experience
+import followups
 from runtime import orca, git, require, coordinator
 from settings import digest
 
@@ -241,6 +242,22 @@ def integrated(root, record):
     return Integration(tracked, files, merged, tips)
 
 
+def worker_status(ref):
+    return orca("orchestration", "worker-show", "--dispatch", ref, "--full")
+
+
+def confirm_owner(dispatch, owner, proof):
+    """Bind the user's explicit choice to the receipt and the session used for model evidence."""
+    _, record = receipt(dispatch)
+    stamp, _ = followups.verify(record, worker_status(dispatch), owner, worker_status)
+    require(
+        proof.get("session_key") == stamp["session"]
+        and all(proof.get(k) == record[k] for k in ("workspace", "task", "run")),
+        "Correction and original evidence differ",
+    )
+    return stamp
+
+
 def inspect_worker(record, released=False):
     selector = "identity:" + record["identity"]
     # Only parallelize reads within one inspection. Keep the test, release, final
@@ -261,6 +278,13 @@ def inspect_worker(record, released=False):
     root = validate_tree(record, parent, child)
     status = result["status"]
     worker, resource = status["worker"], status["terminalResource"]
+    owner = record["dispatch"]
+    current = status
+    if "_follow_up" in record:
+        owner = record["_follow_up"]["owner"]
+        stamp, current = followups.verify(record, status, owner, worker_status)
+        require(stamp == record["_follow_up"], "Continuation changed since review")
+    live = current["projection"]["liveness"]["verdict"]
     start = worker["startOptions"]
     require(
         worker["dispatchId"] == record["dispatch"]
@@ -271,7 +295,7 @@ def inspect_worker(record, released=False):
         and status["dispatch"]["runId"] == record["run"]
         and status["dispatch"]["status"] == "completed"
         and status["dispatch"]["taskId"] == record["task"]
-        and not status["handedOnTo"]
+        and not current["handedOnTo"]
         and (
             worker["setupState"] in ("succeeded", "skipped")
             or (worker["setupState"] == "not_configured" and start.get("setup") == "skip")
@@ -285,10 +309,10 @@ def inspect_worker(record, released=False):
             and x.get("id") == child["id"]
             for x in worker["effects"]
         )
-        and status["projection"]["liveness"]["verdict"] in ("live", "exited")
+        and live in ("live", "exited")
         and resource["worktreeId"] == child["id"]
         and resource["originDispatchId"] == record["dispatch"]
-        and resource["ownerDispatchId"] == record["dispatch"]
+        and resource["ownerDispatchId"] == owner
         and (resource["releaseState"], resource["ownershipState"])
         in (("retained", "owned"), ("released", "released")),
         "Завершение воркера или принадлежность дерева не подтверждены",
@@ -307,7 +331,7 @@ def inspect_worker(record, released=False):
         )
         and all(t["handle"] in setup for t in terminals["terminals"])
         and (
-            status["projection"]["liveness"]["verdict"] == "exited"
+            live == "exited"
             or len(agents["agents"]) == 1
             and resource["releaseState"] == "retained"
         ),
@@ -321,7 +345,7 @@ def inspect_worker(record, released=False):
             and ports["executionHostId"] == "local"
             and not terminals["terminals"]
             and not agents["agents"]
-            and status["projection"]["liveness"]["verdict"] == "exited",
+            and live == "exited",
             "Orca ещё не освободила сессии воркера, дерево сохранено",
         )
         check_processes(root)
@@ -424,7 +448,8 @@ def receipt(dispatch):
     )
     record = json.loads(path.read_text())
     require(
-        record["dispatch"] == dispatch and record["owner"] == digest(coordinator()), "Foreign receipt"
+        record["dispatch"] == dispatch and record["owner"] == digest(coordinator())
+        and "_follow_up" not in record, "Foreign receipt"
     )
     return path, record
 
@@ -482,19 +507,21 @@ def seal(record, verified):
         for name, item in verified.files.items()
     }
     data = [record, verified.tips, sorted(verified.tracked), sorted(verified.merged), files]
-    return json.dumps(
-        dict(
-            tip=verified.tips[1],
-            receipt=digest(json.dumps(record, sort_keys=True)),
-            check=hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest(),
-        ),
-        sort_keys=True,
+    original = {k: v for k, v in record.items() if k != "_follow_up"}
+    approval = dict(
+        tip=verified.tips[1],
+        receipt=digest(json.dumps(original, sort_keys=True)),
+        check=hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest(),
     )
+    if "_follow_up" in record:
+        approval["follow_up"] = record["_follow_up"]
+    return json.dumps(approval, sort_keys=True)
 
 
-def accept(dispatch, check, dry=False):
+def accept(dispatch, check, dry=False, *, continuation=None):
     """Prepare an approval. Its seal is saved atomically with the accepted job."""
-    _, record = receipt(dispatch)
+    _, original = receipt(dispatch)
+    record = dict(original, _follow_up=continuation) if continuation else original
     root, verified = inspect(record)
     if dry:
         return dict(
@@ -508,7 +535,7 @@ def accept(dispatch, check, dry=False):
         "Parent check failed, child retained",
     )
     require(inspect(record) == (root, verified), "Changed during check")
-    require(receipt(dispatch)[1] == record, "Receipt changed during check")
+    require(receipt(dispatch)[1] == original, "Receipt changed during check")
     return seal(record, verified)
 
 
@@ -549,6 +576,11 @@ def finish(db, dispatch, expected, apply, keep=False):
                 branch_deleted=False,
                 reconciled=True,
             )
+        original = record
+        owner = dispatch
+        if "follow_up" in saved:
+            record = dict(original, _follow_up=saved["follow_up"])
+            owner = saved["follow_up"]["owner"]
         root, state = inspect_worker(record)
         verified = integrated(root, record)
         require(
@@ -560,15 +592,21 @@ def finish(db, dispatch, expected, apply, keep=False):
             branch=record["branch"],
             integration="merge" if verified.merged else "copy",
         )
+        if owner != dispatch:
+            result["follow_up"] = owner
         if not apply:
             return dict(result, eligible=True, pending=True, removed=False)
         if state == "retained":
-            orca("orchestration", "worker-release", "--dispatch", dispatch, timeout=None)
+            require(receipt(dispatch)[1] == original, "Receipt changed")
+            require(experience.pending_cleanup(db).get(dispatch) == expected, "Approval cancelled")
+            orca("orchestration", "worker-release", "--dispatch", owner, timeout=None)
+        # The host call can outlive the receipt. Never use a replaced one to retire a child.
+        require(receipt(dispatch)[1] == original, "Receipt changed")
         require(experience.pending_cleanup(db).get(dispatch) == expected, "Approval cancelled")
         remove(root, record, verified)
         forget(db, dispatch, expected)
         try:
-            if receipt(dispatch)[1] == record:
+            if receipt(dispatch)[1] == original:
                 path.unlink()
         except (OSError, ValueError):
             result["warning"] = "receipt_retained"

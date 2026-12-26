@@ -1,0 +1,12 @@
+import csv
+from decimal import Decimal
+
+
+def dump(rows, stream):
+    writer = csv.writer(stream, lineterminator='\r\n')
+    writer.writerow(('name', 'amount'))
+    for name, cents in rows:
+        sign = '-' if cents < 0 else ''
+        units, fraction = divmod(abs(cents), 100)
+        # Decimal converts even integers beyond Python's int-to-string limit.
+        writer.writerow((name, f'{sign}{Decimal(units):f}.{fraction:02d}'))

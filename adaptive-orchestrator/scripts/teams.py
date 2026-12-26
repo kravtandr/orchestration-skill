@@ -16,6 +16,7 @@ import team_history as ledger
 import team_plan as planner
 import team_policy as policy
 import verification
+import usage
 from runtime import require
 from settings import config, digest
 
@@ -52,11 +53,15 @@ def commands(sub):
             p.add_argument(
                 "--file", type=Path, required=True, help="Private JSON manifest, - for stdin"
             )
-        if name == "plan":
+        if name in ("plan", "start", "launch"):
             p.add_argument(
                 "--single-file",
                 type=Path,
-                help="Also compare a separate one-child manifest with matching inputs and targets",
+                help=(
+                    "Match the saved one-child alternative without changing the selected plan"
+                    if name == "launch"
+                    else "Also compare a separate one-child manifest with matching inputs and targets"
+                ),
             )
         if name in ("plan", "start", "replan", "next", "launch"):
             p.add_argument(
@@ -87,6 +92,7 @@ def commands(sub):
         if name == "integrate":
             p.add_argument("block")
         if name == "finish":
+            usage.host_args(p)
             p.add_argument(
                 "--guard",
                 action="append",
@@ -164,23 +170,54 @@ def prepare(a, db, conf, snap, doc, private, history):
         native_slots=a.native_slots,
         prior=prior,
         full_reviews=full_reviews,
+        partial=bool(fixed),
     )
-    if a.action == "plan":
-        if a.single_file:
-            require(str(a.single_file) != "-" or str(a.file) != "-", "Use stdin only once")
-            one, files = read_manifest(a.single_file)
-            policy.match_single(doc, one)
-            separate = planner.compare(one, files, conf, snap, history=history, prior=prior)
-            # A child runs via parallel with one block. Never rewrite a manifest or
-            # silently replace an explicit coordinator, review or file assignment.
-            result["comparison"] = policy.compare_single(
+    comparison = None
+    if getattr(a, "single_file", None):
+        require(str(a.single_file) != "-" or str(a.file) != "-", "Use stdin only once")
+        require(a.action == "plan" or a.strategy == "auto", "Select one file for a forced strategy")
+        one, files = read_manifest(a.single_file)
+        policy.match_single(doc, one)
+        separate = planner.compare(one, files, conf, snap, history=history, prior=prior)
+        key, block = next(iter(one["blocks"].items()))
+        author = separate["plans"]["parallel"]["assignment"][key]
+        comparison = policy.compare_single(
+            doc,
+            result["plans"],
+            separate,
+            {k: len(v) for k, v in planner.PLANS.items()},
+            planner.block_seconds(block, author) if author["via"] == "child" else None,
+        )
+        result["comparison"] = comparison
+        selected = comparison["decision"]["recommended"]
+        strategy = comparison[selected + "_strategy"] if selected else None
+        # --single-file adds an option; it must not silently remove the host.
+        if result["plans"]["solo"]["eligible"]:
+            choices = {"solo": result["plans"]["solo"]}
+            if selected:
+                choices["single" if selected == "single" else strategy] = (
+                    comparison["single"] if selected == "single" else result["plans"][strategy]
+                )
+            host = policy.choose(
                 doc,
-                result["plans"],
-                separate,
-                {k: len(v) for k, v in planner.PLANS.items()},
+                choices,
+                {name: index for index, name in enumerate(choices)},
+                short_work_s=conf["short_work_s"] if selected == "file" else 0,
             )
+            comparison["host_decision"] = host
+            if host["recommended"] == "solo":
+                selected, strategy = "file", "solo"
+        result["selection"] = dict(manifest=selected, strategy=strategy)
+    if a.action == "plan":
         return result
     key = result["recommended"] if a.strategy == "auto" else a.strategy
+    selected = "file"
+    if comparison:
+        selected = result["selection"]["manifest"]
+        require(selected, "No eligible manifest")
+        key = result["selection"]["strategy"]
+        if selected == "single":
+            doc, result = one, separate
     require(
         key and result["plans"][key]["eligible"],
         "No eligible plan for this choice; inspect team plan",
@@ -197,9 +234,13 @@ def prepare(a, db, conf, snap, doc, private, history):
     return dict(
         team=team,
         strategy=key,
-        recommended=result["recommended"],
-        decision=result["decision"],
+        manifest=selected,
+        recommended=key if comparison else result["recommended"],
+        decision=comparison.get("host_decision", comparison["decision"])
+        if comparison
+        else result["decision"],
         guard_count=doc.get("guard_count", 0),
+        critical=doc.get("critical", False),
         plan=plan,
         scope="pending_only" if current else "whole",
         revision=current["revision"] + 1 if current else 1,
@@ -296,6 +337,7 @@ def wave(db, run, conf, snap, history, native_slots, private=None, only=()):
                 history,
                 (private or {}).get(k),
                 priority=policy.priority(run["doc"]),
+                whole=len(blocks) == 1,
             )
             match = next(
                 (
@@ -313,11 +355,17 @@ def wave(db, run, conf, snap, history, native_slots, private=None, only=()):
                 if routes:
                     reconsider[k] = routes[0]["agent"]
                 continue
+            authors = {}
+            if len(blocks) == 1 and via == "child":
+                authors = planner.whole_authors(
+                    run["doc"], routes, slots, ledger.prior(db, conf["history_days"])
+                )
             preferred = planner.select_route(
                 b,
                 routes,
                 Counter(),
                 priority=policy.priority(run["doc"]),
+                author_plans=authors,
                 critical=k in run["plan"]["critical_path"]
                 or policy.tight_test(run["doc"], run["plan"].get("test_buffer_s", {}), k),
             )
@@ -338,6 +386,7 @@ def wave(db, run, conf, snap, history, native_slots, private=None, only=()):
         complete=complete,
         finish_ready=can_finish(run, last),
         guard_count=run["doc"].get("guard_count", 0),
+        critical=run["doc"].get("critical", False),
         checks=run["plan"].get("checks", []),
         reconsider=reconsider,
         next_assignments={k: choices[k] for k in ready},
@@ -396,9 +445,12 @@ def launch_one(a, run, key, files, parse, ask):
             args = parse(flags)
             return dispatch.start(args, db, conf, files["brief"], team_claim=claim)
         if via == "ask":
+            option = b.get("qwen", "think")
+            model = verification.select_qwen(conf, option, b["kind"])
+            require(model == c["model"], "Qwen alias changed; replan")
             if a.dry_run:
-                return verification.preview_isolated(conf, files["brief"], files["inputs"])
-            args = parse(["ask", *fields, "--", files["brief"]])
+                return verification.preview_isolated(conf, files["brief"], files["inputs"], model)
+            args = parse(["ask", "--qwen", option, *fields, "--", files["brief"]])
             return ask(args, db, conf, team_claim=claim)
         route = None
         if via == "native":
@@ -519,7 +571,7 @@ def guard_commands(values):
     return result
 
 
-def finish(db, team, check, guards=()):
+def finish(db, team, check, guards=(), host=None):
     require(check, "Pass -- and a parent verification command")
     require(not any(list(check) == g for g in guards), "Use a separate final command")
     with db:
@@ -549,6 +601,8 @@ def finish(db, team, check, guards=()):
             end = time.time()
             db.execute("UPDATE team_checks SET ended=?,passed=? WHERE rowid=?", (end, ok, check_id))
             plan = run["plan"]
+            if ok and host:
+                plan["host_usage"] = host
             plan["last_guards"] = dict(requested=len(guards), passed=passed)
             db.execute(
                 "UPDATE team_runs SET status=?,ended=?,plan=? WHERE id=?",
@@ -564,7 +618,7 @@ def handle(a, db, conf, check, parse, ask):
     if a.action not in ("plan", "next"):
         dispatch.guard_worker()
     if a.action == "finish":
-        return finish(db, a.team, check, guard_commands(a.guard))
+        return finish(db, a.team, check, guard_commands(a.guard), usage.host_totals(a))
     if a.action == "abort":
         with db:
             db.execute("BEGIN IMMEDIATE")
@@ -588,6 +642,13 @@ def handle(a, db, conf, check, parse, ask):
     if a.action in ("next", "launch"):
         run = ledger.load(db, a.team)
         if private is not None:
+            if a.single_file:
+                require(str(a.single_file) != "-" or str(a.file) != "-", "Use stdin only once")
+                one, files = read_manifest(a.single_file)
+                policy.match_single(doc, one)
+                # A later quota change must not switch a saved plan to the other manifest.
+                if run["doc"] == one:
+                    doc, private = one, files
             require(doc == run["doc"], "Manifest changed. Replan first")
     snap = discovery.discover(db, conf)
     history = experience.recent(db, conf["history_days"], project=experience.project())

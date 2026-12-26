@@ -1,0 +1,24 @@
+module.exports = async function pool(xs, limit, fn) {
+  if (!Number.isInteger(limit) || limit <= 0) {
+    throw new RangeError('limit must be a positive integer');
+  }
+
+  const length = xs.length;
+  const results = new Array(length);
+  let next = 0;
+
+  async function worker() {
+    while (next < length) {
+      const index = next++;
+      try {
+        const value = await fn(xs[index], index);
+        results[index] = { ok: true, value };
+      } catch (error) {
+        results[index] = { ok: false, error };
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(limit, length) }, worker));
+  return results;
+};

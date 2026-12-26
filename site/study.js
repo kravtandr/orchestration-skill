@@ -3,6 +3,7 @@
 // Keep the independent CLI experiment separate from the original model profiles.
 const studySections = {
   development: ["Разработка", "Очередь SQLite, квоты, навигация, логи, приложение с нуля"],
+  outcomes: ["Парные замеры", "Восемь пар, скорость и качество, один Codex, автовыбор, Python 3.9, JavaScript, SQL, SQLite, тесты, первая версия, контрольные запуски"],
   testing: [
     "Качество тестов",
     "Мутации, ошибки, покрытие, фокус, клавиатура, контраст, доступность приложений",
@@ -95,8 +96,8 @@ const sTime = (n) => sNum(n) + " с";
 const ratio = (r) => r.passed + "/" + r.total;
 const warning = (r) => r.accepted === false || r.passed < r.total;
 const researchRows = () => Object.keys(studyAgents).map((id) => routes.find((r) => r.key === id));
-const studyDate = () =>
-  new Date(skill.study.meta.date).toLocaleDateString("ru-RU", {
+const studyDate = (date = skill.study.meta.date) =>
+  new Date(date).toLocaleDateString("ru-RU", {
     timeZone: "UTC",
     dateStyle: "long",
   });
@@ -171,8 +172,10 @@ function studyPage(tab) {
   else if (tab === "testing") body = studyQuality();
   else if (tab === "teams") body = teamStudy();
   else if (tab === "parallelism") body = parallelStudy();
+  else if (tab === "outcomes") body = pairedStudy();
   else body = studyMatrix(tab);
-  return `${intro(`<div class="study-date">${icon("chart", 19)}${studyDate()}</div>`)}
+  const date = tab === "outcomes" ? skill.paired.date : tab === "parallelism" ? skill.parallelism.date : skill.study.meta.date;
+  return `${intro(`<div class="study-date">${icon("chart", 19)}${studyDate(date)}</div>`)}
     <div class="study-tabs" role="group" aria-label="Разделы исследования">${tabs}</div>
     <section class="study">${body}</section>`;
 }
@@ -362,6 +365,10 @@ function studyMethod() {
       "В двух запусках Cursor наблюдались дополнительные вызовы инструментов. Первичные результаты 7/8 и 12/12 сохранены отдельно. В сравнение попали по одному чистому повтору с тем же текстом. При отсутствии JSON в отчёте засчитывали только неизменённый ответ из связанной сессии.",
     ],
     [
+      "Два отдельных сравнения",
+      "Для утилиты время идёт от старта плана до проверки. В парных замерах отсчёт начинается раньше, с подготовки запуска или выбора исполнителей. Первая версия и результат после исправлений оцениваются раздельно. Эти серии не входят в основную выборку.",
+    ],
+    [
       "Пределы вывода",
       "По одному запуску на основной контракт. Три повтора каждой стратегии на приложении, повторные входы и близкие проверки зависимы. Нет статистического рейтинга, гарантии следующего ответа и оценки цены. Квоты проверяют заново в Orca.",
     ],
@@ -372,7 +379,9 @@ function studyMethod() {
 }
 
 function studyAction(button) {
-  if (button.dataset.trial) {
+  if (button.dataset.paired) {
+    showPaired(button);
+  } else if (button.dataset.trial) {
     showTrial(button);
   } else if (button.matches(".study-topic")) {
     const detail = document.getElementById(button.getAttribute("aria-controls"));

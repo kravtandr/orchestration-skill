@@ -8,6 +8,7 @@
   "excluded_agents": [],
   "worker_blocks": {},
   "max_local": 2,
+  "short_work_s": 210,
   "telemetry_file": null,
   "routes": {
     "codex": {"provider": "codex", "billing": "subscription"},

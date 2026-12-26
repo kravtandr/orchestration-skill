@@ -1,0 +1,21 @@
+{
+  "case": "discovery",
+  "arm": "no-think",
+  "utc": "2026-12-26T13:51:29.833190+00:00",
+  "model_requested": "gpt-6.3-astra",
+  "assist_s": 4.238,
+  "fallback": "invalid_or_stale_pointers",
+  "lines": 385,
+  "coverage": true,
+  "answer": "[\"limits\",0,null,true]",
+  "usage": {
+    "input_tokens": 17060,
+    "cached_input_tokens": 7296,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 11,
+    "reasoning_output_tokens": 0
+  },
+  "report_s": 10.731,
+  "pass": true,
+  "checked_s": 10.731
+}
