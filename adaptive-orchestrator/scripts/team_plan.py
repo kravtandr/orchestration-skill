@@ -7,6 +7,7 @@ from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 
 import dispatch
+import aim
 import experience
 import recommendation
 import settings
@@ -39,6 +40,7 @@ FIELDS = {
     "critical",
 } | OPTIONS
 BLOCK_FIELDS = {
+    "qwen",
     "id",
     "role",
     "brief",
@@ -181,6 +183,12 @@ def normalize(raw):
             brief_hash=digest(brief),
             estimates_s={k: seconds(v) for k, v in estimates.items()},
         )
+        if "qwen" in row:
+            require(
+                via == "ask" and row["qwen"] in ("think", "no-think", "auto"),
+                "Only isolated ask supports qwen",
+            )
+            b["qwen"] = row["qwen"]
         require(b["seconds"] > 0 and all(b["estimates_s"].values()), "Work needs positive seconds")
         for k in ("language", "complexity"):
             b[k] = label(row.get(k, doc[k]))
@@ -263,7 +271,7 @@ def capacity(conf, snap, native_slots):
     native = snap.get("workload", {}).get("native_in_session", 0)
     return dict(
         workers=None,
-        local=max(0, conf["max_local"] - local),
+        local=max(0, aim.capacity(conf, snap["local"]) - local),
         native=max(0, native_slots - native),
     )
 
@@ -285,10 +293,15 @@ def candidates(b, conf, snap, slots, history, files=None, *, priority="balanced"
         if conf["routes"].get("opencode2", {}).get("billing") != "local":
             return [], ["unexpected_local_route"]
         try:
-            info = verification.inspect_local(conf)
+            model = verification.select_qwen(conf, b.get("qwen", "think"), b["kind"])
+            info = verification.inspect_local(conf, model)
         except (ValueError, OSError, ImportError, KeyError, RuntimeError):
             return [], ["isolated_unavailable"]
-        limit = settings.card("opencode2", info["model"]).get("context_tokens")
+        limit = (
+            snap["local"].get("context")
+            if info["model"] == aim.QUICK
+            else settings.card("opencode2", info["model"]).get("context_tokens")
+        )
         if b.get("context_tokens") and (type(limit) is not int or b["context_tokens"] > limit):
             return [], ["context_budget"]
         return [
@@ -751,13 +764,12 @@ def compare(
             assignment[k] = choice
 
         variants = schedule_choices(doc, assignment, options, slots, strategy, authors)
-        results[strategy] = min(
-            (
-                evaluate(doc, strategy, path, selected, full_reviews, prior)
-                for path, selected in variants
-            ),
-            key=lambda item: (not item["eligible"], policy.score(doc, item, 0)),
-        )
+        candidates_by_id = {
+            i: evaluate(doc, strategy, path, selected, full_reviews, prior)
+            for i, (path, selected) in enumerate(variants)
+        }
+        winner = policy.best(doc, candidates_by_id, {i: 0 for i in candidates_by_id})
+        results[strategy] = candidates_by_id[winner]
 
     decision = policy.choose(
         doc, results, {k: len(v) for k, v in PLANS.items()}, short_work_s=conf["short_work_s"]

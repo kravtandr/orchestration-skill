@@ -1,0 +1,51 @@
+{
+  "case": "discovery",
+  "arm": "think",
+  "utc": "2026-12-26T13:54:51.043834+00:00",
+  "model_requested": "gpt-6.3-astra",
+  "assist_s": 5.519,
+  "pointers": [
+    [
+      1,
+      30,
+      "def limits — function scope"
+    ],
+    [
+      1,
+      93,
+      "counts[name] > 1 — duplicate branch"
+    ],
+    [
+      1,
+      95,
+      "valid and used == 100 — fresh 100% guard"
+    ],
+    [
+      1,
+      96,
+      "left_pct=0, reset_at=None, fresh=True — retained values"
+    ]
+  ],
+  "lines": 101,
+  "coverage": true,
+  "answer": "[\"limits\",0,null,true]",
+  "usage": {
+    "input_tokens": 14020,
+    "cached_input_tokens": 7296,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 11,
+    "reasoning_output_tokens": 0
+  },
+  "report_s": 11.544,
+  "pass": true,
+  "checked_s": 11.545,
+  "qwen": {
+    "input_tokens": 6224,
+    "output_tokens": 93,
+    "reasoning_tokens": 733,
+    "execution_s": 4.593,
+    "direct_estimate_tokens": 11000,
+    "overhead_estimate_tokens": 6500,
+    "elapsed_s": 10.742
+  }
+}

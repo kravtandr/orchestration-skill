@@ -10,11 +10,15 @@ import statistics
 import time
 import uuid
 
+import usage
+import aim
+
 from forecast import number
 from runtime import coordinator, git, require
 from settings import digest, home
 
 OUTCOMES = ("accepted", "reworked", "rejected", "infra", "brief", "cancelled", "defect")
+ESTIMATES = ("direct_estimate_tokens", "overhead_estimate_tokens")
 METRICS = (
     "draft_s",
     "draft_input_tokens",
@@ -68,6 +72,8 @@ def connect():
         CREATE INDEX IF NOT EXISTS by_status ON jobs(status, updated);
         CREATE TABLE IF NOT EXISTS routes (
             job TEXT PRIMARY KEY, provider TEXT, account TEXT, pool TEXT, billing TEXT, backend TEXT);
+        CREATE TABLE IF NOT EXISTS engines (job TEXT PRIMARY KEY, instance TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS local_clients (job TEXT PRIMARY KEY, pid INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS child_cleanup (
             job TEXT PRIMARY KEY, seal TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS team_runs (
@@ -104,8 +110,10 @@ def running(db, include_coordinator=False):
     return [r for r in rows if include_coordinator or r["mode"] != "coordinator"]
 
 
-def local_telemetry(conf, now):
+def local_telemetry(conf, now, fresh=False):
     """Use the same optional, fresh server measurements for planning and admission."""
+    if conf.get("platform_ssh"):
+        return aim.sample(conf, now, fresh)
     status = {"gpu_pct": None, "queue": None, "active": None}
     setting = conf.get("telemetry_file")
     if setting:
@@ -145,6 +153,32 @@ def local_active(reserved, local=None):
     return max(held, observed + newer)
 
 
+def record_direct(db, kind, language, complexity, outcome, metrics):
+    """An opt-in completed observation, never a reservation or a worker profile."""
+    valid_metrics(metrics)
+    now = time.time()
+    job = uuid.uuid4().hex
+    with db:
+        db.execute(
+            """INSERT INTO jobs (id,project,owner,started,updated,agent,model,effort,kind,language,
+               complexity,mode,status,proof,metrics,targets,strategy)
+               VALUES (?,?,?,?,?,'coordinator','host','default',?,?,?,'direct',?,'reported',?,'[]','direct')""",
+            (
+                job,
+                project(),
+                digest(coordinator()),
+                now - metrics["elapsed_s"],
+                now,
+                kind,
+                language,
+                complexity,
+                outcome,
+                json.dumps(metrics),
+            ),
+        )
+    return dict(id=job, status=outcome, host_tokens=usage.units(metrics, "host_"))
+
+
 def reserve(
     db,
     conf,
@@ -170,8 +204,13 @@ def reserve(
     route = route or conf["routes"].get(agent, {})
     repo = project()
     is_local = agent == "opencode2" and route.get("billing") == "local"
+    # Never wait for SSH while holding SQLite's write lock.
+    sample = (
+        local_telemetry(conf, time.time(), fresh=True)
+        if is_local and conf.get("platform_ssh")
+        else None
+    )
     now = time.time()
-    local = local_telemetry(conf, now) if is_local else None
     with db:
         db.execute("BEGIN IMMEDIATE")
         active = running(db, include_coordinator=True)
@@ -183,7 +222,23 @@ def reserve(
                 "Coordinator already working",
             )
         if is_local:
-            require(local_active(active, local) < conf["max_local"], "Local capacity reserved")
+            local = sample or local_telemetry(conf, time.time())
+            if sample:
+                require(
+                    model in (aim.THINK, aim.QUICK)
+                    and sample.get("engine")
+                    and time.time() - sample["sampled_at"] <= aim.TTL,
+                    "Local platform unavailable",
+                )
+                db.execute("INSERT INTO engines VALUES (?,?)", (job, sample["engine"]))
+            if bench.get("strategy") in ("assist", "save_tokens"):
+                require(
+                    local["queue"] == 0 and local["active"] is not None,
+                    "Local load unavailable or queued",
+                )
+            require(
+                local_active(active, local) < aim.capacity(conf, local), "Local capacity reserved"
+            )
         for r in active:
             other = json.loads(r["targets"])
             if isinstance(other, list):
@@ -235,6 +290,8 @@ def reserve(
                 else "orca",
             ),
         )
+        if is_local and mode == "isolated":
+            db.execute("INSERT INTO local_clients VALUES (?,?)", (job, os.getpid()))
         if team_claim:
             team_claim(db, job)
     return job
@@ -249,7 +306,10 @@ def lookup(db, ref):
 def valid_metrics(vals):
     require(
         all(
-            k in METRICS and type(v) in (float, int) and math.isfinite(v) and v >= 0
+            k in METRICS + usage.HOST + ESTIMATES
+            and type(v) in (float, int)
+            and math.isfinite(v)
+            and v >= 0
             for k, v in vals.items()
         ),
         "Invalid metrics",
@@ -280,6 +340,8 @@ def update(
             "UPDATE jobs SET updated=?, status=?, metrics=?, dispatch=?, proof=?, model=? WHERE id=?",
             (now, status, json.dumps(vals), row["dispatch"], row["proof"], row["model"], row["id"]),
         )
+        if status in OUTCOMES or status == "review":
+            db.execute("DELETE FROM local_clients WHERE job=?", (row["id"],))
         if worker_ended is not None:
             worker_ended = min(now, max(row["started"], worker_ended))
         db.execute(
@@ -381,9 +443,19 @@ def stats(db, days=45, **filters):
             values = [v for v in values if v is not None]
             if values:
                 med[k] = round(statistics.median(values), 3)
+        host = [
+            usage.units(json.loads(r["metrics"]), "host_")
+            for r in scored
+            if r["status"] != "defect"
+        ]
+        host = [v for v in host if v is not None]
+        measured = (
+            dict(host_samples=len(host), median_host_tokens=statistics.median(host)) if host else {}
+        )
         result.append(
             dict(
                 key,
+                **measured,
                 n=n,
                 last=int(rows[0]["updated"]),
                 counts={k: v for k, v in counts.items() if v},

@@ -1,0 +1,22 @@
+def gaps(periods, lo, hi):
+    if hi <= lo:
+        return []
+
+    busy = sorted(
+        (max(a, lo), min(b, hi))
+        for a, b in periods
+        if a < b and a < hi and b > lo
+    )
+
+    result = []
+    cursor = lo
+    for a, b in busy:
+        if cursor < a:
+            result.append((cursor, a))
+        cursor = max(cursor, b)
+        if cursor >= hi:
+            break
+
+    if cursor < hi:
+        result.append((cursor, hi))
+    return result

@@ -16,6 +16,7 @@ import team_history as ledger
 import team_plan as planner
 import team_policy as policy
 import verification
+import usage
 from runtime import require
 from settings import config, digest
 
@@ -91,6 +92,7 @@ def commands(sub):
         if name == "integrate":
             p.add_argument("block")
         if name == "finish":
+            usage.host_args(p)
             p.add_argument(
                 "--guard",
                 action="append",
@@ -443,9 +445,12 @@ def launch_one(a, run, key, files, parse, ask):
             args = parse(flags)
             return dispatch.start(args, db, conf, files["brief"], team_claim=claim)
         if via == "ask":
+            option = b.get("qwen", "think")
+            model = verification.select_qwen(conf, option, b["kind"])
+            require(model == c["model"], "Qwen alias changed; replan")
             if a.dry_run:
-                return verification.preview_isolated(conf, files["brief"], files["inputs"])
-            args = parse(["ask", *fields, "--", files["brief"]])
+                return verification.preview_isolated(conf, files["brief"], files["inputs"], model)
+            args = parse(["ask", "--qwen", option, *fields, "--", files["brief"]])
             return ask(args, db, conf, team_claim=claim)
         route = None
         if via == "native":
@@ -566,7 +571,7 @@ def guard_commands(values):
     return result
 
 
-def finish(db, team, check, guards=()):
+def finish(db, team, check, guards=(), host=None):
     require(check, "Pass -- and a parent verification command")
     require(not any(list(check) == g for g in guards), "Use a separate final command")
     with db:
@@ -596,6 +601,8 @@ def finish(db, team, check, guards=()):
             end = time.time()
             db.execute("UPDATE team_checks SET ended=?,passed=? WHERE rowid=?", (end, ok, check_id))
             plan = run["plan"]
+            if ok and host:
+                plan["host_usage"] = host
             plan["last_guards"] = dict(requested=len(guards), passed=passed)
             db.execute(
                 "UPDATE team_runs SET status=?,ended=?,plan=? WHERE id=?",
@@ -611,7 +618,7 @@ def handle(a, db, conf, check, parse, ask):
     if a.action not in ("plan", "next"):
         dispatch.guard_worker()
     if a.action == "finish":
-        return finish(db, a.team, check, guard_commands(a.guard))
+        return finish(db, a.team, check, guard_commands(a.guard), usage.host_totals(a))
     if a.action == "abort":
         with db:
             db.execute("BEGIN IMMEDIATE")

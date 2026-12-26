@@ -1,0 +1,41 @@
+import io
+import unittest
+
+from core import dump
+
+
+class DumpTests(unittest.TestCase):
+    def setUp(self):
+        self.stream = io.StringIO(newline='')
+
+    def test_empty(self):
+        dump(iter(()), self.stream)
+        self.assertEqual(self.stream.getvalue(), 'name,amount\r\n')
+
+    def test_streaming(self):
+        def rows():
+            self.assertEqual(self.stream.getvalue(), 'name,amount\r\n')
+            yield 'first', -1
+            self.assertEqual(self.stream.getvalue(), 'name,amount\r\nfirst,-0.01\r\n')
+            yield 'second', 105
+            self.assertTrue(self.stream.getvalue().endswith('second,1.05\r\n'))
+
+        dump(rows(), self.stream)
+        self.assertEqual(self.stream.getvalue(),
+                         'name,amount\r\nfirst,-0.01\r\nsecond,1.05\r\n')
+        self.stream.write('still open')
+
+    def test_csv_escaping(self):
+        names = ['', 'а,б', 'a"b', 'a\rb', 'a\nb', 'a\r\nb']
+        dump(((name, 0) for name in names), self.stream)
+        self.assertEqual(self.stream.getvalue(),
+                         'name,amount\r\n,0.00\r\n"а,б",0.00\r\n"a""b",0.00\r\n'
+                         '"a\rb",0.00\r\n"a\nb",0.00\r\n"a\r\nb",0.00\r\n')
+
+    def test_exact_amounts(self):
+        huge = 10**5002 + 7
+        units = '1' + '0' * 5000
+        dump(iter([('a', 100), ('b', -123), ('c', huge), ('d', -huge)]), self.stream)
+        self.assertEqual(self.stream.getvalue(),
+                         'name,amount\r\na,1.00\r\nb,-1.23\r\n'
+                         f'c,{units}.07\r\nd,-{units}.07\r\n')

@@ -205,7 +205,7 @@ function resources(id) {
   }[id];
   const data = info
     ? `<div class="facts">${info.map(([k, v]) => `<div><span>${escapeHTML(k)}</span><b>${v}</b></div>`).join("")}</div>
-    <p class="note">${id === "load" ? "Предел Qwen задаёт max_local. Прежний max_parallel больше не применяется." : (id === "quota" ? "Резерв по подпискам" : "Ограничения") + " по умолчанию. Личные настройки могут отличаться."}</p>`
+    <p class="note">${id === "load" ? "Верхнюю границу Qwen задаёт max_local. Платформа может уменьшить число доступных мест. Прежний max_parallel больше не применяется." : (id === "quota" ? "Резерв по подпискам" : "Ограничения") + " по умолчанию. Личные настройки могут отличаться."}</p>`
     : "";
   const related = {
     choice: ["Как получить рекомендацию", "commands/recommend"],
@@ -308,7 +308,7 @@ function modelCard({ key, name, policy, names, title, card, sample }, expanded) 
       ${measurementDetails(card, key)}
       ${card ? `<h3>На что обратить внимание</h3><p>${escapeHTML(card.watch)}</p>` : ""}
       ${skill.cards[key] && skill.cards[key] !== card ? `<p>${escapeHTML(skill.cards[key].watch)}</p>` : ""}
-      ${key === "opencode2" ? "<p>Оба пути идут через LiteLLM. В режиме ask нет инструментов. Воркер dispatch работает внутри Orca с отдельной проверкой авторизации.</p>" : ""}
+      ${key === "opencode2" ? "<p>Оба пути идут через LiteLLM. В режиме ask нет инструментов. Think и NoThink используют один сервер; замеры Think не относятся к NoThink. Воркер dispatch работает внутри Orca с отдельной проверкой авторизации.</p>" : ""}
       ${key === "kimi" ? "<p>Orca использует профиль Kimi Code. Скилл проверяет модель по умолчанию и подключение через подписку до запуска, а затем сверяет модель по журналу вызовов.</p>" : ""}
       ${policy.pool ? `<p>Пул ${escapeHTML(policy.pool)}. Остальные модели требуют подтверждения тарифа.</p>` : ""}
       ${reserve != null ? `<p>Резерв по умолчанию — ${reserve} п. п.</p>` : ""}
@@ -366,6 +366,9 @@ function commands(id) {
           ${key === "recommend" ? link("Виды задач и замеры", "resources/measures") : ""}
           ${key === "dispatch" ? link("Где работает воркер", "orca/worker") : ""}
           ${key.startsWith("team ") ? link("Как работает команда", "team/parallel") : ""}
+          ${key === "direct" ? link("Сравнить с подсказками Qwen", "commands/assist") : ""}
+          ${key === "assist" ? link("Проверить доступность Qwen", "commands/slots") : ""}
+          ${key === "slots" ? link("Условия загрузки сервера", "resources/load") : ""}
           ${key === "ask" ? link("Как Qwen получает текст", "orca/ask") : ""}
           ${["cleanup", "accept"].includes(key) ? link("Проверки перед удалением", "resources/worktrees") : ""}
         </div>

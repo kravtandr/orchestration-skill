@@ -3,6 +3,7 @@
 from collections import Counter
 
 import discovery
+import aim
 import experience
 import settings
 from field_signals import signal
@@ -407,7 +408,7 @@ def recommend(
         busy = active[agent]
         if is_local:
             busy = local_busy
-            if busy >= conf["max_local"]:
+            if busy >= aim.capacity(conf, local):
                 blocked.append("local_capacity")
         card = cards[key]
         limit = card.get("context_tokens")
@@ -550,7 +551,7 @@ def recommend(
         context_tokens=context_tokens,
         at=snap.get("at"),
         slots_left=None,  # No shared worker ceiling. Keep the JSON key for existing clients.
-        local_slots_left=max(0, conf["max_local"] - local_busy),
+        local_slots_left=max(0, aim.capacity(conf, local) - local_busy),
         checks=checks,
         date=study["meta"]["date"],
         candidates=candidates,

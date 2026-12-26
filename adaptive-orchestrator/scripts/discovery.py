@@ -340,6 +340,8 @@ def route(conf, snapshot, agent, model=None, effort=None, uncertain=False, paid=
         local = snapshot["local"]
         if not (local["adapter"] and local["cli"] and local["configured"]):
             blockers.append("local_configuration_not_confirmed")
+        if conf.get("platform_ssh") and not local.get("engine"):
+            blockers.append("platform_unavailable")
         if local.get("queue"):
             warnings.append("local_queue")
         warnings.append("worker_auth_separate_from_cli")

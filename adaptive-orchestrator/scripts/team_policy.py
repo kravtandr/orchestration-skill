@@ -69,6 +69,24 @@ def score(doc, item, order):
     )
 
 
+def best(doc, plans, order):
+    """Prefer measured usage only when every tied option has enough samples."""
+    if not plans:
+        return None
+    ranks = {k: (not item["eligible"], *score(doc, item, order[k])) for k, item in plans.items()}
+    selected = min(ranks, key=ranks.get)
+    if priority(doc) != "quota":
+        return selected
+    # Eligibility, reliability, P80-adjusted time, expected time and pressure come first.
+    tied = [k for k in ranks if ranks[k][:5] == ranks[selected][:5]]
+    if len(tied) > 1 and all(
+        (plans[k].get("history") or {}).get("token_n", 0) >= recommendation.MIN_HISTORY
+        for k in tied
+    ):
+        return min(tied, key=lambda k: (plans[k]["history"]["median_tokens"], ranks[k]))
+    return selected
+
+
 def checks_for(doc, assignments):
     """Rebuild the checklist from the full scope even when replanning pending blocks."""
 
@@ -158,7 +176,7 @@ def choose(doc, plans, order, baseline="solo", *, short_work_s, author_s=None):
     scale = work_s or sum(b["seconds"] for b in blocks)
     cold_margin = 0
     fastest = min(available, key=lambda k: plans[k]["expected_s"], default=None)
-    selected = min(available, key=lambda k: score(doc, plans[k], order[k]), default=None)
+    selected = best(doc, {k: plans[k] for k in available}, order)
     reason = "no_eligible_plan"
     margin = 0
     uncertainty = 0
@@ -180,6 +198,17 @@ def choose(doc, plans, order, baseline="solo", *, short_work_s, author_s=None):
             comparable = mature(one) and mature(candidate)
             if bounded and not comparable and (not single_file or one["codex_blocks"]):
                 cold_margin = round(short_work_s**2 / max(scale, short_work_s), 3)
+                # Discount only the cold prior, not a measured tail, handoff
+                # or any acceptance condition. Never infer independence from paths.
+                if (
+                    goal == "speed"
+                    and work_s
+                    and link == "independent"
+                    and doc["external_check"]
+                    and not doc.get("critical")
+                    and all(not b["after"] for b in blocks)
+                ):
+                    cold_margin = round(cold_margin * 0.75, 3)
             gain = round(one["expected_s"] - candidate["expected_s"], 3)
             if link == "shared" and not comparable and (single_file or "solo_s" not in doc):
                 selected = baseline
@@ -270,11 +299,7 @@ def match_single(doc, single):
 
 def compare_single(doc, plans, isolated, order, author_s):
     """Compare the best actual split to the isolated author, never to a host-only plan."""
-    split = min(
-        (k for k, p in plans.items() if p["eligible"] and p["delegated"]),
-        key=lambda k: score(doc, plans[k], order[k]),
-        default=None,
-    )
+    split = best(doc, {k: p for k, p in plans.items() if p["eligible"] and p["delegated"]}, order)
     author = isolated["plans"]["parallel"]
     choices = {"single": author}
     if split:

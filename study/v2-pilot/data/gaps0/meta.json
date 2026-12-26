@@ -1,0 +1,17 @@
+{
+  "task": "gaps",
+  "arm": "0",
+  "model_requested": "gpt-6.3-astra",
+  "bytes": 989,
+  "utc": "2026-12-26T13:04:06.605330+00:00",
+  "wall_s": 9.395,
+  "code": 0,
+  "tools": 0,
+  "usage": {
+    "input_tokens": 12946,
+    "cached_input_tokens": 7296,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 128,
+    "reasoning_output_tokens": 0
+  }
+}

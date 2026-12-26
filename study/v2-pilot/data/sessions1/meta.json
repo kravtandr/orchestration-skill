@@ -1,0 +1,17 @@
+{
+  "task": "sessions",
+  "arm": "1",
+  "model_requested": "gpt-6.3-astra",
+  "bytes": 28910,
+  "utc": "2026-12-26T13:06:51.545884+00:00",
+  "wall_s": 10.903,
+  "code": 0,
+  "tools": 0,
+  "usage": {
+    "input_tokens": 17389,
+    "cached_input_tokens": 7296,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 266,
+    "reasoning_output_tokens": 0
+  }
+}

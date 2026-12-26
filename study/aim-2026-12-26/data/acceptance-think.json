@@ -1,0 +1,56 @@
+{
+  "case": "acceptance",
+  "arm": "think",
+  "utc": "2026-12-26T13:52:16.452952+00:00",
+  "model_requested": "gpt-6.3-astra",
+  "assist_s": 6.109,
+  "pointers": [
+    [
+      1,
+      360,
+      "def check_processes"
+    ],
+    [
+      1,
+      373,
+      "non-Linux: shutil.which('lsof')"
+    ],
+    [
+      1,
+      376,
+      "subprocess.run lsof, timeout=30"
+    ],
+    [
+      1,
+      378,
+      "rc in (0,1); stderr must be empty"
+    ],
+    [
+      1,
+      379,
+      "stdout empty check"
+    ]
+  ],
+  "lines": 68,
+  "coverage": true,
+  "answer": "[\"check_processes\",\"lsof\",30,[0,1],false]",
+  "usage": {
+    "input_tokens": 13753,
+    "cached_input_tokens": 7296,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 20,
+    "reasoning_output_tokens": 0
+  },
+  "report_s": 12.275,
+  "pass": true,
+  "checked_s": 12.275,
+  "qwen": {
+    "input_tokens": 10391,
+    "output_tokens": 81,
+    "reasoning_tokens": 630,
+    "execution_s": 5.199,
+    "direct_estimate_tokens": 11000,
+    "overhead_estimate_tokens": 6500,
+    "elapsed_s": 11.525
+  }
+}

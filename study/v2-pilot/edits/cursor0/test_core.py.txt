@@ -1,0 +1,41 @@
+import unittest
+
+from core import page
+
+
+class PageTests(unittest.TestCase):
+    def setUp(self):
+        self.rows = [
+            {'ts': 0, 'id': 4},
+            {'ts': 7, 'id': 3, 'name': 'three'},
+            {'ts': -1, 'id': -2},
+            {'ts': 7, 'id': 1},
+            {'ts': 7, 'id': 5},
+        ]
+
+    def test_pages_across_ties(self):
+        original = [row.copy() for row in self.rows]
+        a, b, c, d, e = original
+        first, token = page(iter(self.rows), None, 2)
+        self.assertEqual((first, token), ([d, b], (7, 3)))
+        second, token = page(iter(self.rows), token, 2)
+        self.assertEqual((second, token), ([e, a], (0, 4)))
+        self.assertEqual(page(iter(self.rows), token, 2), ([c], None))
+        self.assertEqual(self.rows, original)
+
+    def test_missing_cursor_within_tie(self):
+        a, b, c, d, e = self.rows
+        self.assertEqual(page(iter(self.rows), (7, 2), 1), ([b], (7, 3)))
+
+    def test_missing_cursor_between_timestamps_and_full_last_page(self):
+        expected = [self.rows[0], self.rows[2]]
+        self.assertEqual(page(iter(self.rows), (3, 99), 2), (expected, None))
+
+    def test_empty_results(self):
+        self.assertEqual(page(iter([]), None, 1), ([], None))
+        self.assertEqual(page(iter(self.rows), (-1, -2), 1), ([], None))
+
+    def test_invalid_size(self):
+        for size in (True, False, 0, -1, 1.0, '2', None):
+            with self.subTest(size=size), self.assertRaises(ValueError):
+                page(iter(self.rows), None, size)

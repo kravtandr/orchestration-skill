@@ -1,0 +1,19 @@
+{
+  "case": "team_plan",
+  "arm": "direct",
+  "utc": "2026-12-26T13:53:35.025763+00:00",
+  "model_requested": "gpt-6.3-astra",
+  "lines": 797,
+  "coverage": true,
+  "answer": "[\"normalize\",48,false,96000,false]",
+  "usage": {
+    "input_tokens": 21271,
+    "cached_input_tokens": 7296,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 14,
+    "reasoning_output_tokens": 0
+  },
+  "report_s": 6.553,
+  "pass": true,
+  "checked_s": 6.553
+}

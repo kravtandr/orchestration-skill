@@ -1,0 +1,15 @@
+{
+  "task": "cursor",
+  "arm": "0",
+  "model_requested": "gpt-6.3-astra",
+  "utc": "2026-12-26T13:08:09.637865+00:00",
+  "tools": 2,
+  "wall_s": 25.706,
+  "usage": {
+    "input_tokens": 41440,
+    "cached_input_tokens": 34363,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 745,
+    "reasoning_output_tokens": 0
+  }
+}

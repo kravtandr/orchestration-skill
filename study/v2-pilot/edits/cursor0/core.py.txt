@@ -1,0 +1,18 @@
+def page(items, after, size):
+    if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
+        raise ValueError("size must be a positive integer")
+
+    def order(row):
+        return -row['ts'], row['id']
+
+    if after is not None:
+        boundary = -after[0], after[1]
+        items = (row for row in items if order(row) > boundary)
+
+    rows = sorted(items, key=order)
+    if len(rows) <= size:
+        return rows, None
+
+    batch = rows[:size]
+    last = batch[-1]
+    return batch, (last['ts'], last['id'])

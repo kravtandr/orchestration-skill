@@ -1,0 +1,21 @@
+from heapq import nsmallest
+
+
+def page(items, after, size):
+    if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
+        raise ValueError('size must be a positive integer')
+
+    def order(row):
+        return -row['ts'], row['id']
+
+    if after is not None:
+        boundary = -after[0], after[1]
+        items = (row for row in items if order(row) > boundary)
+
+    batch = nsmallest(size + 1, items, key=order)
+    if len(batch) <= size:
+        return batch, None
+
+    batch.pop()
+    last = batch[-1]
+    return batch, (last['ts'], last['id'])

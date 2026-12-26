@@ -10,6 +10,7 @@ from pathlib import Path
 from statistics import median
 
 import experience
+import usage as token_usage
 import team_plan as planner
 from runtime import coordinator, require
 from settings import digest
@@ -339,6 +340,8 @@ def summarize_run(db, run):
             ),
         )
         totals["attempts"] += 1
+        if token_usage.units(vals) is None:
+            totals["incomplete_tokens"] = True
         for key in ("input_tokens", "output_tokens", "cache_tokens", "cost", "quota_used_pct"):
             if key in vals:
                 totals["samples"][key] += 1
@@ -407,6 +410,10 @@ def summarize_run(db, run):
         checks=len(checks),
         integration_n=len(handoffs),
         usage=list(usage.values()),
+        host_usage=run["plan"].get("host_usage"),
+        uncached_plus_output=token_usage.breakdown(
+            run["plan"].get("host_usage", {}), usage.values()
+        ),
         proofs=dict(proofs),
     )
 
@@ -443,6 +450,10 @@ def prior(db, days):
             median_ratio=median(ratios) if ratios else None,
             p80_ratio=ratios[math.ceil(0.8 * len(ratios)) - 1] if ratios else None,
         )
+        samples = [m.get("uncached_plus_output", {}).get("total") for m, _ in items]
+        samples = [v for v in samples if v is not None]
+        if samples:
+            row.update(token_n=len(samples), median_tokens=median(samples))
         if defects[key]:
             row.update(quality_n=quality_n, defects=defects[key])
         result[key] = row
@@ -485,6 +496,11 @@ def stats(db, days, team=None):
         ) = key
         good = [m for m in items if m["status"] == "accepted"]
         errors = [abs(m["estimate_error_s"]) for m in good if m["estimate_error_s"] is not None]
+        measured = [
+            m["uncached_plus_output"]["total"]
+            for m in good
+            if m.get("uncached_plus_output", {}).get("total") is not None
+        ]
         summary.append(
             dict(
                 strategy=strategy,
@@ -492,6 +508,8 @@ def stats(db, days, team=None):
                 overlapped=overlapped,
                 critical=critical,
                 guard_count=guards,
+                token_n=len(measured),
+                median_tokens=median(measured) if measured else None,
                 forecast_n=len(errors),
                 median_abs_error_s=round(median(errors), 3) if errors else None,
                 kind=kind,

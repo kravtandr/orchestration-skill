@@ -1,0 +1,51 @@
+{
+  "case": "team_plan",
+  "arm": "think",
+  "utc": "2026-12-26T13:56:05.495107+00:00",
+  "model_requested": "gpt-6.3-astra",
+  "assist_s": 5.387,
+  "pointers": [
+    [
+      1,
+      123,
+      "id require"
+    ],
+    [
+      1,
+      125,
+      "id regex"
+    ],
+    [
+      1,
+      133,
+      "brief require"
+    ],
+    [
+      1,
+      134,
+      "brief byte limit"
+    ]
+  ],
+  "lines": 61,
+  "coverage": true,
+  "answer": "[\"normalize\",48,false,96000,false]",
+  "usage": {
+    "input_tokens": 13690,
+    "cached_input_tokens": 7296,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 14,
+    "reasoning_output_tokens": 0
+  },
+  "report_s": 12.42,
+  "pass": true,
+  "checked_s": 12.42,
+  "qwen": {
+    "input_tokens": 12006,
+    "output_tokens": 43,
+    "reasoning_tokens": 424,
+    "execution_s": 4.397,
+    "direct_estimate_tokens": 11000,
+    "overhead_estimate_tokens": 6500,
+    "elapsed_s": 11.551
+  }
+}

@@ -121,6 +121,9 @@ async function orcaGuide(page, go) {
 
 async function handbook(page, go) {
   for (const [route, target] of [
+    ["commands/direct", "commands/assist"],
+    ["commands/assist", "commands/slots"],
+    ["commands/slots", "resources/load"],
     ["resources/choice", "commands/recommend"],
     ["commands/recommend", "resources/measures"],
     ["resources/measures", "study/development"],
@@ -150,6 +153,8 @@ async function handbook(page, go) {
     ["--external-check", "recommend"],
     ["--critical", "recommend"],
     ["--work-s", "recommend"],
+    ["--save-tokens", "assist"],
+    ["--confirmed-owner-gone", "slots"],
     ["--follow-up", "accept"],
     ["--priority", "recommend"],
     ["--single-file", "team plan"],
@@ -510,7 +515,8 @@ async function teamGuide(page, go) {
   assert.match(await page.locator(".page").innerText(), /max_local/);
   assert.equal(await page.locator('.page a[href="#team/parallel"]').count(), 1);
   await page.click("#find");
-  for (const text of ["max_parallel", "max_local", "Максимум одновременных участников"]) {
+  assert.match(await page.locator(".page").innerText(), /AI Model Platform/);
+  for (const text of ["platform.json", "KV-кэша", "max_parallel", "max_local", "Максимум одновременных участников"]) {
     await page.fill("#query", text);
     assert.equal(await page.locator("#hits a").first().getAttribute("href"), "#resources/load");
   }

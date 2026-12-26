@@ -338,6 +338,10 @@ class Proof(TestCase):
             self.assertEqual(models, {"test"})
             self.assertEqual(tokens["cache_tokens"], 100)
             self.assertNotIn("peak_input_tokens", tokens)
+            path = next(folder.glob("*.jsonl"))
+            path.write_text(path.read_text().replace(',"cached_input_tokens":100', ''))
+            _, tokens = verification.codex_usage(native)
+            self.assertNotIn("cache_tokens", tokens)
 
     def test_opencode_token_timing(self):
         calls = [

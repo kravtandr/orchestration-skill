@@ -1,0 +1,20 @@
+def allocate(total, weights):
+    if not isinstance(weights, list) or not weights:
+        raise ValueError("weights must be a non-empty list")
+    if any(not isinstance(w, int) or isinstance(w, bool) or w < 0 for w in weights):
+        raise ValueError("weights must contain non-negative integers")
+
+    weight_sum = sum(weights)
+    if weight_sum == 0:
+        raise ValueError("at least one weight must be positive")
+
+    amount = abs(total)
+    parts = [divmod(amount * w, weight_sum) for w in weights]
+    result = [q for q, _ in parts]
+    remaining = amount - sum(result)
+
+    order = sorted(range(len(weights)), key=lambda i: (-parts[i][1], i))
+    for i in order[:remaining]:
+        result[i] += 1
+
+    return [-x for x in result] if total < 0 else result

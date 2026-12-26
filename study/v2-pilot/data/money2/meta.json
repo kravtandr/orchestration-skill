@@ -1,0 +1,17 @@
+{
+  "task": "money",
+  "arm": "2",
+  "model_requested": "gpt-6.3-astra",
+  "bytes": 7261,
+  "utc": "2026-12-26T13:06:18.279257+00:00",
+  "wall_s": 10.649,
+  "code": 0,
+  "tools": 0,
+  "usage": {
+    "input_tokens": 13895,
+    "cached_input_tokens": 7296,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 196,
+    "reasoning_output_tokens": 0
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "case": "verification",
+  "arm": "think",
+  "utc": "2026-12-26T13:55:29.812858+00:00",
+  "model_requested": "gpt-6.3-astra",
+  "assist_s": 6.441,
+  "pointers": [
+    [
+      1,
+      190,
+      "def opencode_usage"
+    ],
+    [
+      1,
+      210,
+      "parts reasoning output"
+    ],
+    [
+      1,
+      207,
+      "firstToken streamed"
+    ],
+    [
+      1,
+      218,
+      "sum parts"
+    ],
+    [
+      1,
+      226,
+      "round tps 1"
+    ]
+  ],
+  "lines": 85,
+  "coverage": true,
+  "answer": "[\"opencode_usage\",[\"reasoning\",\"output\"],\"firstToken\",\"streamed\",1]",
+  "usage": {
+    "input_tokens": 13944,
+    "cached_input_tokens": 7296,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 24,
+    "reasoning_output_tokens": 0
+  },
+  "report_s": 13.34,
+  "pass": true,
+  "checked_s": 13.34,
+  "qwen": {
+    "input_tokens": 5185,
+    "output_tokens": 59,
+    "reasoning_tokens": 1049,
+    "execution_s": 5.562,
+    "direct_estimate_tokens": 11000,
+    "overhead_estimate_tokens": 6500,
+    "elapsed_s": 12.576
+  }
+}

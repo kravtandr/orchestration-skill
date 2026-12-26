@@ -12,16 +12,19 @@ import time
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import acceptance
+import assist
+import usage
 import calibration
 import discovery
 import dispatch
 import experience
 import recommendation
+import slots
 import team_history
 import teams
 from runtime import require, coordinator
 from settings import baselines, card, config, digest, label
-from verification import isolated, inspect_local
+from verification import isolated, inspect_local, select_qwen
 
 
 def route_args(p, required=True):
@@ -133,7 +136,20 @@ def parser():
     job_args(p)
     p.set_defaults(kind="search")
     p.add_argument("task")
+    p.add_argument("--qwen", choices=("auto", "think", "no-think"), default="think")
     p.add_argument("--stdin", action="store_true")
+    p = sub.add_parser("direct", help="Optionally log a checked host-only result; no model call")
+    p.add_argument("--kind", type=label, default="search")
+    p.add_argument("--language", type=label, default="mixed")
+    p.add_argument("--complexity", type=label, default="bounded")
+    p.add_argument("--outcome", choices=("accepted", "reworked"), required=True)
+    p.add_argument("--elapsed-s", type=float, required=True)
+    p.add_argument("--checked", action="store_true", required=True)
+    usage.host_args(p)
+    p = sub.add_parser("assist", help="Optional local file triage; no tools or cloud fallback")
+    job_args(p)
+    p.set_defaults(kind="search")
+    assist.commands(p)
     p = sub.add_parser("verify")
     p.add_argument("ref")
     for op in ("accept", "record"):
@@ -157,6 +173,12 @@ def parser():
             )
             p.add_argument("--dry-run", action="store_true")
         else:
+            usage.host_args(p)
+            p.add_argument(
+                "--checked",
+                action="store_true",
+                help="Independently verified local pointers against the original sources",
+            )
             p.add_argument("--confirmed-inactive", action="store_true")
     p = sub.add_parser(
         "cleanup", help="Preview approved child removals in this session and project"
@@ -167,6 +189,10 @@ def parser():
         "--apply", action="store_true", help="Recheck and remove unchanged approved children"
     )
     action.add_argument("--keep", action="store_true", help="Cancel cleanup of a specific Dispatch")
+    p = sub.add_parser("slots", help="Diagnose local reservations; release only a confirmed orphan")
+    p.add_argument("--release", metavar="JOB")
+    p.add_argument("--confirmed-inactive", action="store_true")
+    p.add_argument("--confirmed-owner-gone", action="store_true")
     p = sub.add_parser("stats")
     for k in ("agent", "model", "kind", "language", "effort", "complexity", "mode", "strategy"):
         p.add_argument("--" + k)
@@ -198,12 +224,13 @@ def ask(a, db, conf, team_claim=None):
     if coordinator():
         dispatch.guard_worker()
     prompt = a.task + ("\n" + read_stdin() if a.stdin else "")
-    inspect_local(conf)
+    selected = select_qwen(conf, a.qwen, a.kind)
+    inspect_local(conf, selected)
     job = experience.reserve(
         db,
         conf,
         "opencode2",
-        conf["routes"]["opencode2"]["configured"],
+        selected,
         None,
         a.kind,
         a.language,
@@ -213,9 +240,10 @@ def ask(a, db, conf, team_claim=None):
         team_claim=team_claim,
     )
     try:
-        result, model, tokens = isolated(prompt, a.file)
+        result, model, tokens = isolated(prompt, a.file, model=selected)
+        require(model == selected, "Local route mismatch")
     except Exception:
-        experience.update(db, job, "infra")
+        experience.update(db, job, "unknown")
         raise
     local = discovery.local_state(conf, time.time())
     tokens.update(
@@ -232,6 +260,8 @@ def ask(a, db, conf, team_claim=None):
 
 def run(a, db, conf, check):
     days = conf["history_days"]
+    if a.op == "slots":
+        return slots.handle(a, db, conf)
     if a.op == "team":
         return teams.handle(a, db, conf, check, lambda argv: parser().parse_args(argv), ask)
     if a.op == "inspect" and a.refresh:
@@ -307,6 +337,8 @@ def run(a, db, conf, check):
             if a.op == "recommend":
                 return advice
             snap["advice"] = advice
+        if a.op == "status":
+            snap.update(slots.warning(db))
         if a.op == "models":
             if a.agent:
                 result = {
@@ -338,6 +370,7 @@ def run(a, db, conf, check):
             require("advice" in snap, "Brief status requires a non-calibration task")
             return dict(
                 advice=snap["advice"],
+                **{k: snap[k] for k in ("stale_local", "inspect") if k in snap},
                 cleanup_pending=list(experience.pending_cleanup(db)),
                 open_teams=team_history.open_runs(db),
             )
@@ -394,6 +427,17 @@ def run(a, db, conf, check):
         )
         task = a.task or (read_stdin() if str(a.spec_file) == "-" else a.spec_file.read_text())
         return dispatch.start(a, db, conf, task)
+    if a.op == "direct":
+        host = usage.host_totals(a)
+        require(
+            host and a.elapsed_s > 0 and coordinator(),
+            "Require measured totals, time and a coordinator",
+        )
+        return experience.record_direct(
+            db, a.kind, a.language, a.complexity, a.outcome, dict(host, elapsed_s=a.elapsed_s)
+        )
+    if a.op == "assist":
+        return assist.run(a, db, conf)
     if a.op == "ask":
         return ask(a, db, conf)
     if a.op == "verify":
@@ -410,6 +454,25 @@ def run(a, db, conf, check):
             require(bool(check) != a.dry_run, "Use --dry-run or -- followed by a parent check")
             return dispatch.assess(
                 db, a.ref, a.outcome, metrics, check, a.dry_run, a.keep, follow_up=a.follow_up
+            )
+        host = usage.host_totals(a)
+        if row["mode"] == "direct":
+            require(
+                a.outcome == "defect" and not metrics, "Only late defects for direct observations"
+            )
+        if row["strategy"] in ("assist", "save_tokens"):
+            if a.outcome in ("accepted", "reworked"):
+                require(a.checked, "Verify original evidence independently and pass --checked")
+            require(
+                not set(metrics).intersection(
+                    ("input_tokens", "output_tokens", "cache_tokens", "execution_s")
+                ),
+                "Cannot override local measurements",
+            )
+            metrics.update(host)
+        else:
+            require(
+                not host and not a.checked, "Host totals and --checked here are for assist only"
             )
         if a.outcome == "defect":
             require(row["status"] in ("accepted", "reworked"), "Review the original result first")

@@ -1,0 +1,43 @@
+WITH ordered AS (
+    SELECT
+        uid, ts, id, kind,
+        LAG(ts) OVER w AS prev_ts,
+        LAG(kind) OVER w AS prev_kind
+    FROM events
+    WHERE uid IS NOT NULL AND ts IS NOT NULL
+    WINDOW w AS (PARTITION BY uid ORDER BY ts, id)
+),
+numbered AS (
+    SELECT
+        uid, ts, id,
+        SUM(CASE
+            WHEN prev_ts IS NULL
+              OR ts - prev_ts > 30
+              OR prev_kind = 'logout'
+            THEN 1 ELSE 0
+        END) OVER (
+            PARTITION BY uid
+            ORDER BY ts, id
+            ROWS UNBOUNDED PRECEDING
+        ) AS session_no
+    FROM ordered
+),
+ranked AS (
+    SELECT
+        uid, session_no, ts, id,
+        ROW_NUMBER() OVER (
+            PARTITION BY uid, session_no
+            ORDER BY ts DESC, id DESC
+        ) AS rn
+    FROM numbered
+)
+SELECT
+    uid,
+    session_no,
+    MIN(ts) AS start_ts,
+    MAX(ts) AS end_ts,
+    COUNT(*) AS event_count,
+    MAX(CASE WHEN rn = 1 THEN id END) AS last_id
+FROM ranked
+GROUP BY uid, session_no
+ORDER BY uid, session_no;

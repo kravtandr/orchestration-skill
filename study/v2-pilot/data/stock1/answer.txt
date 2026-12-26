@@ -1,0 +1,12 @@
+WITH ranked AS (
+    SELECT product,
+           qty,
+           qty - LAG(qty) OVER (PARTITION BY product ORDER BY at, id) AS delta,
+           ROW_NUMBER() OVER (PARTITION BY product ORDER BY at DESC, id DESC) AS rn
+    FROM changes
+    WHERE at <= :t AND void = 0
+)
+SELECT p.id, r.qty, r.delta
+FROM products AS p
+LEFT JOIN ranked AS r ON r.product = p.id AND r.rn = 1
+ORDER BY p.id;
